@@ -40,18 +40,20 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://sunbird.tools/";
-/// The stable channel's assets. Every channel's URL is built from this by
+pub const SITE: &str = "https://github.com/saucertru/rustcordia/";
+/// The stable channel's assets, all in one folder since a GitHub release has
+/// no others. Every channel's URL is built from this by
 /// [`Channel::assets`]; use [`assets`] for the running install's.
-pub const ASSETS: &str = "https://assets.sunbird.tools/";
-/// The released Windows launchers. Google Safe Browsing flagged the whole site
-/// for serving them unsigned, so GitHub serves them until they are signed.
-pub const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download/";
-/// The worker serves `web/discord.json` from main between site releases.
-/// Stable reads it until its archive holds a `discord.json`
-/// ([`discord_builds`]), and stable phones always do
-/// ([`Channel::android_builds`]).
-pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
+pub const ASSETS: &str = RELEASES;
+/// The newest release, with the launcher, the loader and the plugins.
+pub const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases/latest/download/";
+/// The newest release's pins.
+pub const DISCORD_BUILDS: &str =
+   "https://github.com/saucertru/rustcordia/releases/latest/download/discord.json";
+/// The prerelease channel's rolling release.
+const PRERELEASES: &str = "https://github.com/saucertru/rustcordia/releases/download/prerelease/";
+/// The pins this build was made with, for when no release answers.
+const BUNDLED_BUILDS: &[u8] = include_bytes!("../../../web/discord.json");
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
@@ -102,7 +104,7 @@ impl Channel {
    pub fn assets(self) -> String {
       match self {
          Self::Stable => ASSETS.to_owned(),
-         Self::Prerelease => format!("{ASSETS}prerelease/"),
+         Self::Prerelease => PRERELEASES.to_owned(),
       }
    }
 
@@ -208,23 +210,18 @@ pub fn discord_builds() -> Result<Vec<u8>, crate::fetch::FetchError> {
 /// channels checks the Discord build the target is tested with first.
 /// Blocks on the network.
 pub fn discord_builds_of(channel: Channel) -> Result<Vec<u8>, crate::fetch::FetchError> {
-   discord_builds_with(channel, crate::fetch::get)
+   discord_builds_with(channel, crate::fetch::get).or_else(|err| {
+      log::info!("{}: {err}, using the bundled pins", channel.discord_builds());
+      Ok(BUNDLED_BUILDS.to_vec())
+   })
 }
 
-/// [`discord_builds`] over `get`. Archives built before the channels had
-/// their own (v0.7.1) have none, so stable then takes main's from
-/// [`DISCORD_BUILDS`]. Prerelease never does: main's pins are what it is
-/// meant to move past.
+/// [`discord_builds`] over `get`.
 fn discord_builds_with(
    channel: Channel,
    get: impl Fn(&str) -> Result<Vec<u8>, crate::fetch::FetchError>,
 ) -> Result<Vec<u8>, crate::fetch::FetchError> {
-   match get(&channel.discord_builds()) {
-      Err(crate::fetch::FetchError::Status { status: 404, .. }) if channel == Channel::Stable => {
-         get(DISCORD_BUILDS)
-      },
-      other => other,
-   }
+   get(&channel.discord_builds())
 }
 
 /// Switches this run to `channel` and saves it in `launcher.conf`.
@@ -423,10 +420,10 @@ impl Site {
             .map_err(|e| e.to_string());
       }
       if self.registry.names.contains(name) {
-         return Err(format!("{name} is incompatible with this Sunbird build"));
+         return Err(format!("{name} is incompatible with this Rustcordia build"));
       }
       if outdated(&self.loader) {
-         return Err(format!("update Sunbird to {} first", self.loader));
+         return Err(format!("update Rustcordia to {} first", self.loader));
       }
       if let Some(&crc) = self.wasm_plugins.get(name) {
          download_component(name, Some(crc)).map(crate::Code::Wasm)
@@ -655,7 +652,7 @@ pub fn catalog_now() -> Catalog {
 }
 
 fn load_catalog() -> Catalog {
-   let fetched = crate::fetch::get(&format!("{}plugins/index.json", assets()))
+   let fetched = crate::fetch::get(&format!("{}index.json", assets()))
       .map_err(|err| err.to_string())
       .and_then(|body| serde_json::from_slice::<Vec<Listed>>(&body).map_err(|err| err.to_string()));
    let mut releases = crate::plugin_registry::fetch();
@@ -702,7 +699,7 @@ pub fn install_listed(name: &str) -> Result<crate::installer::Installed, crate::
    }
    let format = item.map_or(Format::Js, |entry| entry.format);
    crate::install(&format!(
-      "{}plugins/{name}.{}",
+      "{}{name}.{}",
       assets(),
       format.extension()
    ))
@@ -913,7 +910,7 @@ fn needs_newer_loader(name: &str, wasm: bool, crc: u32) -> bool {
          let newer = min.as_deref().is_some_and(outdated);
          if newer {
             log::info!(
-               "{name}'s update needs Sunbird {min:?}, held back on this development build"
+               "{name}'s update needs Rustcordia {min:?}, held back on this development build"
             );
          }
          newer
@@ -965,7 +962,7 @@ pub fn download_released(asset: &str, magic: &[u8], expected_crc: u32) -> Result
 }
 
 fn fetch_asset(asset: &str) -> Result<Vec<u8>, String> {
-   crate::fetch::get(&format!("{}plugins/{asset}", assets()))
+   crate::fetch::get(&format!("{}{asset}", assets()))
       .map_err(|err| format!("download {asset}: {err}"))
 }
 
@@ -1065,8 +1062,8 @@ pub fn check_now() {
             let (line, toast) = loader_updates().development_note().map_or_else(
                || {
                   (
-                     format!("Sunbird {VERSION} is up to date."),
-                     "Sunbird is up to date",
+                     format!("Rustcordia {VERSION} is up to date."),
+                     "Rustcordia is up to date",
                   )
                },
                |note| {
@@ -1108,7 +1105,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Rustcordia is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -1121,7 +1118,7 @@ pub fn apply() {
             return;
          }
          let msg = format!(
-            "Sunbird {version} is available, {}.",
+            "Rustcordia {version} is available, {}.",
             platform.loader_update_hint()
          );
          slot.finish(Some(msg.clone()));
@@ -1268,7 +1265,7 @@ fn install_update(
       && let Some(min) = crate::Header::from(source.as_str()).min_sunbird
       && outdated(&min)
    {
-      return Err(format!("needs Sunbird {min}, update Sunbird first"));
+      return Err(format!("needs Rustcordia {min}, update Rustcordia first"));
    }
    if let Fetched::Js(source) = &fetched
       && let Some(min) = crate::Header::from(source.as_str()).min_discord
@@ -1765,7 +1762,7 @@ mod tests {
       assert_eq!(Channel::Stable.assets(), ASSETS);
       assert_eq!(
          Channel::Prerelease.assets(),
-         "https://assets.sunbird.tools/prerelease/"
+         PRERELEASES
       );
    }
 
@@ -1774,16 +1771,16 @@ mod tests {
       use crate::fetch::FetchError;
       assert_eq!(
          Channel::Stable.discord_builds(),
-         "https://assets.sunbird.tools/discord.json"
+         "https://github.com/saucertru/rustcordia/releases/latest/download/discord.json"
       );
       assert_eq!(
          Channel::Prerelease.discord_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
+         "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json"
       );
       assert_eq!(Channel::Stable.android_builds(), DISCORD_BUILDS);
       assert_eq!(
          Channel::Prerelease.android_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
+         "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json"
       );
       let asked = Mutex::new(Vec::new());
       // A site that answers `missing` with `status` and every other URL with
@@ -1803,7 +1800,6 @@ mod tests {
          }
       };
       let take = || std::mem::take(&mut *asked.lock().unwrap());
-      let stable = Channel::Stable.discord_builds();
       let prerelease = Channel::Prerelease.discord_builds();
 
       for channel in Channel::ALL {
@@ -1814,17 +1810,7 @@ mod tests {
          );
          assert_eq!(take(), [url]);
       }
-      // Stable's archive from before it had one.
-      let stable_url: &'static str = "https://assets.sunbird.tools/discord.json";
-      assert_eq!(
-         discord_builds_with(Channel::Stable, site(stable_url, 404)).unwrap(),
-         DISCORD_BUILDS.as_bytes()
-      );
-      assert_eq!(take(), [stable.clone(), DISCORD_BUILDS.to_owned()]);
-      // Only a missing copy falls back, and only on stable.
-      assert!(discord_builds_with(Channel::Stable, site(stable_url, 503)).is_err());
-      assert_eq!(take(), [stable]);
-      let prerelease_url: &'static str = "https://assets.sunbird.tools/prerelease/discord.json";
+      let prerelease_url: &'static str = "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json";
       assert!(discord_builds_with(Channel::Prerelease, site(prerelease_url, 404)).is_err());
       assert_eq!(take(), [prerelease]);
    }

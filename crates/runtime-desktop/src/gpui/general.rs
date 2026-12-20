@@ -31,14 +31,30 @@ use super::{
    register_action,
 };
 
-pub(super) const SERVER_INVITE: &str = "https://discord.gg/HuJbSbZctZ";
+pub(super) const SERVER_INVITE: &str = "https://github.com/saucertru/rustcordia/issues";
 
 pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
    root = heading(b, root, "Developer");
    root = b.push_div(root, developer_card(b));
    root = heading(b, root, "Startup");
    root = b.push_div(root, startup_card(b));
+   root = heading(b, root, "About");
+   root = b.push_div(root, about_card(b));
    root
+}
+
+/// Whose work this is.
+fn about_card(b: &Builder) -> RawDiv {
+   let mut card = b.card(12.0, 16.0, 8.0, 0.20);
+   card = b.push_div(
+      card,
+      b.text_block(
+         &format!("Rustcordia {RELEASE} by saucertru"),
+         "Based on Sunbird by the Sunbird contributors (github.com/sunbird-tools/sunbird), \
+          licensed under the EUPL-1.2. Not affiliated with Discord or Sunbird.",
+      ),
+   );
+   card
 }
 
 /// A muted heading above a card, so a long tab reads as groups.
@@ -49,21 +65,9 @@ fn heading(b: &Builder, mut root: RawDiv, title: &str) -> RawDiv {
    root
 }
 
-/// Discord's staff switches, Sunbird's developer mode, and the runtime
-/// controls.
+/// Developer mode and the runtime controls.
 fn developer_card(b: &Builder) -> RawDiv {
    let mut dev_card = b.card(12.0, 16.0, 8.0, 0.20);
-   dev_card = b.push_div(
-      dev_card,
-      b.switch_row(
-         "sunbird-staff-unlock",
-         "Staff Unlock",
-         Some("Unlock Discord staff-only settings, experiments, and internal developer menus."),
-         phoenix_runtime::staff_enabled(),
-         Action::ToggleStaff,
-      ),
-   );
-   dev_card = b.push_div(dev_card, b.divider());
    dev_card = b.push_div(
       dev_card,
       b.switch_row(
@@ -131,8 +135,8 @@ fn startup_card(b: &Builder) -> RawDiv {
       start_card,
       b.switch_row(
          "sunbird-auto-start",
-         "Start Sunbird on login",
-         Some("Open Discord with Sunbird when you sign in to your computer."),
+         "Start Rustcordia on login",
+         Some("Open Discord with Rustcordia when you sign in to your computer."),
          config.auto_start,
          Action::SetStartupSetting(|config, on| config.auto_start = on),
       ),
@@ -145,7 +149,7 @@ fn startup_card(b: &Builder) -> RawDiv {
          b.switch_row(
             "sunbird-start-minimized",
             "Start minimized on login",
-            Some("Open Discord in the system tray when Sunbird starts at Windows sign-in."),
+            Some("Open Discord in the system tray when Rustcordia starts at Windows sign-in."),
             config.start_minimized,
             Action::SetStartupSetting(|config, on| config.start_minimized = on),
          ),
@@ -156,8 +160,8 @@ fn startup_card(b: &Builder) -> RawDiv {
       start_card,
       b.switch_row(
          "sunbird-auto-update",
-         "Auto-update Sunbird on launch",
-         Some("Download the newest Sunbird loader each time the launcher starts Discord."),
+         "Auto-update Rustcordia on launch",
+         Some("Download the newest Rustcordia loader each time the launcher starts Discord."),
          config.auto_update,
          Action::SetStartupSetting(|config, on| config.auto_update = on),
       ),
@@ -176,7 +180,7 @@ fn startup_card(b: &Builder) -> RawDiv {
             "Patch Health",
             &format!(
                "Some features did not hook on this Discord build and are off: {names}. The rest \
-                of Sunbird works."
+                of Rustcordia works."
             ),
          ),
       );
@@ -193,7 +197,7 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
       card,
       b.action_row(
          "sunbird-updates",
-         "Sunbird Updates",
+         "Rustcordia Updates",
          &desc,
          button,
          variant,
@@ -234,8 +238,8 @@ fn channel_row(b: &Builder) -> RawDiv {
    let desc = match (&gate, chosen, active) {
       (Gate::Checking, ..) => "Checking which Discord build Prerelease needs...".to_owned(),
       (_, Channel::Stable, Channel::Stable) => {
-         "Get Sunbird builds from the prerelease branch before they reach a release. They can \
-          break: if one won't start, run Sunbird's installer or launcher with --channel stable."
+         "Get Rustcordia builds from the prerelease branch before they reach a release. They can \
+          break: if one won't start, run Rustcordia's installer or launcher with --channel stable."
             .to_owned()
       },
       (_, Channel::Prerelease, Channel::Prerelease) => {
@@ -284,7 +288,7 @@ fn channel_row(b: &Builder) -> RawDiv {
          "sunbird-channel-restart",
          "Restart Needed",
          &format!(
-            "The launcher fetches Sunbird from {} when it starts Discord again.",
+            "The launcher fetches Rustcordia from {} when it starts Discord again.",
             chosen.label()
          ),
          "Restart Discord",
@@ -362,13 +366,13 @@ pub(super) fn confirm_developer_mode() {
    let page_id = Arc::new(OnceLock::<u64>::new());
    let close_id = Arc::clone(&page_id);
    let id = crate::modal::open_page(PageModalSpec {
-      title:    "Enable Sunbird Developer Mode?".to_owned(),
+      title:    "Enable Rustcordia Developer Mode?".to_owned(),
       sections: vec![
          ModalSection::Text {
             title: Some("No support while enabled".to_owned()),
             text:  "Developer Mode unlocks unsupported tools such as installing unverified or \
                     older Discord builds from manifests. Builds installed this way can break \
-                    Sunbird patches or crash Discord.\n\nYou will not receive support while \
+                    Rustcordia patches or crash Discord.\n\nYou will not receive support while \
                     Developer Mode is enabled."
                .to_owned(),
          },
@@ -444,7 +448,7 @@ fn discord_manifest_row(b: &Builder) -> RawDiv {
             b.action_row(
                "sunbird-discord-manifest-loading",
                "Discord Manifest Builds",
-               "Fetching live Discord manifests (canary, development, ptb, stable) and Sunbird's \
+               "Fetching live Discord manifests (canary, development, ptb, stable) and Rustcordia's \
                 pinned build...",
                "Loading...",
                BtnVariant::Secondary,
@@ -647,9 +651,9 @@ fn discord_info_row(b: &Builder) -> Option<RawDiv> {
 fn server_row(b: &Builder) -> RawDiv {
    b.action_row(
       "sunbird-join-server",
-      "Sunbird Discord Server",
-      "Get help, report bugs, and follow new releases.",
-      "Join Server",
+      "Rustcordia on GitHub",
+      "Report bugs and follow new releases.",
+      "Open GitHub",
       BtnVariant::Secondary,
       BtnSize::Medium,
       Action::JoinServer,
@@ -671,8 +675,8 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          && crate::update_is_staged(&found)
       {
          return (
-            format!("Sunbird {version} is ready. Restart to apply it."),
-            "Restart Sunbird",
+            format!("Rustcordia {version} is ready. Restart to apply it."),
+            "Restart Rustcordia",
             BtnVariant::Primary,
             Action::RestartSunbird,
          );
@@ -684,7 +688,7 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          return (
             status.unwrap_or_else(|| {
                format!(
-                  "Sunbird {version} was installed, but the restart did not load it: {}.",
+                  "Rustcordia {version} was installed, but the restart did not load it: {}.",
                   why.describe()
                )
             }),
@@ -710,7 +714,7 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
                } else {
                   " (restart to update)"
                };
-               format!("Plugin updates ready: {plugins} · Sunbird {version} available{hint}")
+               format!("Plugin updates ready: {plugins} · Rustcordia {version} available{hint}")
             },
          );
          return (
@@ -723,14 +727,14 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
       if let Some(version) = found.loader {
          if crate::recovery::installs_loader() {
             return (
-               status.unwrap_or_else(|| format!("Sunbird {version} is available.")),
+               status.unwrap_or_else(|| format!("Rustcordia {version} is available.")),
                "Apply Updates",
                BtnVariant::Primary,
                Action::ApplyUpdates,
             );
          }
          return (
-            format!("Sunbird {version} is available — restart Sunbird to update."),
+            format!("Rustcordia {version} is available — restart Rustcordia to update."),
             "Check for Updates",
             BtnVariant::Secondary,
             Action::CheckUpdates,
@@ -742,11 +746,11 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          development_note().map_or_else(
             || {
                format!(
-                  "Sunbird {RELEASE} is up to date (build {}).",
+                  "Rustcordia {RELEASE} is up to date (build {}).",
                   update::VERSION
                )
             },
-            |note| format!("{note}. Sunbird {RELEASE} (build {}).", update::VERSION),
+            |note| format!("{note}. Rustcordia {RELEASE} (build {}).", update::VERSION),
          )
       }),
       "Check for Updates",

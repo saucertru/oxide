@@ -558,7 +558,7 @@ impl Tab {
 
    pub(crate) const fn title(self) -> &'static str {
       match self {
-         Self::General => "Sunbird",
+         Self::General => "Rustcordia",
          Self::Plugins => "Plugins",
          Self::Themes => "Themes",
          Self::Catalog => "Plugin Catalog",
@@ -674,7 +674,6 @@ enum Action {
    /// The catalog's Hide Installed tick box, with what a press sets.
    SetCatalogInstalled(Installed),
    OpenPlugin(String),
-   ToggleStaff,
    ToggleDeveloperMode,
    SetStartupSetting(fn(&mut crate::config::LauncherConfig, bool)),
    /// The Prerelease Channel switch, which `channel_gate` may hold back.
@@ -774,7 +773,6 @@ unsafe fn switch_callback(
          return;
       };
       match action {
-         Action::ToggleStaff => phoenix_runtime::set_staff_enabled(on),
          Action::ToggleDeveloperMode => {
             if on {
                general::confirm_developer_mode();
@@ -999,7 +997,7 @@ fn confirm_repository(text: String) {
    let close_id = Arc::clone(&page_id);
    let body = format!(
       "Plugins from {text} run inside Discord as you: they can read your messages, send messages \
-       and change your account. Sunbird does not review them.\n\nAdd it only if you trust whoever \
+       and change your account. Rustcordia does not review them.\n\nAdd it only if you trust whoever \
        runs it."
    );
    let id = crate::modal::open_page(PageModalSpec {
@@ -2524,7 +2522,7 @@ pub fn locate_select(ix: &crate::located::LazyIndex<'_>) {
    let found = match located {
       Ok(found) => found,
       Err(err) => {
-         log::warn!("desktop gpui: {err}, selects stay Sunbird's");
+         log::warn!("desktop gpui: {err}, selects stay Rustcordia's");
          return;
       },
    };

@@ -625,7 +625,7 @@ fn fetch_pinned_entry() -> Result<Option<ManifestEntry>, String> {
       return Ok(None);
    };
    Ok(Some(ManifestEntry {
-      label:   format!("Pinned {} (Sunbird supported)", distro.version),
+      label:   format!("Pinned {} (Rustcordia supported)", distro.version),
       channel: "pinned".to_owned(),
       version: distro.version,
       url:     distro.url,
@@ -830,7 +830,7 @@ fn staging() -> Result<PathBuf, String> {
    }
    std::env::var_os("LOCALAPPDATA")
       .filter(|dir| !dir.is_empty())
-      .map(|dir| PathBuf::from(dir).join("Sunbird").join("discord"))
+      .map(|dir| PathBuf::from(dir).join("Rustcordia").join("discord"))
       .ok_or_else(|| "LOCALAPPDATA is unset".to_owned())
 }
 
@@ -839,7 +839,7 @@ fn staging() -> Result<PathBuf, String> {
 #[cfg(target_os = "linux")]
 fn staging() -> Result<PathBuf, String> {
    let root = managed_root()
-      .ok_or("Sunbird can only update a Discord installed with install-discord.sh")?;
+      .ok_or("Rustcordia can only update a Discord installed with install-discord.sh")?;
    let mut dir = root.into_os_string();
    dir.push(".update");
    Ok(PathBuf::from(dir))
@@ -985,7 +985,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
    match state {
       State::Unchecked | State::Checking => {
          (
-            "Checking for the Discord build Sunbird supports...".to_owned(),
+            "Checking for the Discord build Rustcordia supports...".to_owned(),
             None,
          )
       },
@@ -995,7 +995,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
       State::Unmanaged => {
          (
             format!(
-               "{summary} Sunbird updates Discord when it was installed with `curl -fsSL \
+               "{summary} Rustcordia updates Discord when it was installed with `curl -fsSL \
                 https://assets.sunbird.tools/plugins/install-discord.sh | sh`. An AppImage \
                 can't be updated in place."
             )
@@ -1008,7 +1008,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
       State::ChannelInstall => {
          (
             format!(
-               "{summary} Discord's own updater picks this install's builds, so Sunbird can't \
+               "{summary} Discord's own updater picks this install's builds, so Rustcordia can't \
                 keep it on one it has tested."
             )
                .trim_start()

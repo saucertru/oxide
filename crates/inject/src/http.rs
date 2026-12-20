@@ -473,7 +473,7 @@ fn get(
    mut sink: impl FnMut(&[u8], Option<u64>) -> misstep::Result<()>,
 ) -> misstep::Result<Option<u64>> {
    let target = Target::parse(url)?;
-   let agent = wide("Sunbird");
+   let agent = wide("Rustcordia");
    // SAFETY: `agent` is NUL-terminated.
    let session = Handle::new(
       unsafe {

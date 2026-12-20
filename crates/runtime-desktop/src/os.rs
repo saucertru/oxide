@@ -1278,7 +1278,7 @@ mod macos {
          }) {
             Ok(Relaunch::Script(at)) => rewrite_relaunch_script(image, at),
             Ok(Relaunch::Helper(_)) => redirect_relaunch_helper(image),
-            Err(err) => log::warn!("relaunch: {err}, an update restarts without Sunbird"),
+            Err(err) => log::warn!("relaunch: {err}, an update restarts without Rustcordia"),
          }
       }
 
@@ -1360,7 +1360,7 @@ mod macos {
       // SAFETY: a string no thread reads while the loader's constructor
       // runs, replaced by one of the same length.
       match unsafe { image.write_code(at, &script) } {
-         Ok(()) => log::info!("relaunch: Discord's updater restarts through Sunbird"),
+         Ok(()) => log::info!("relaunch: Discord's updater restarts through Rustcordia"),
          Err(err) => log::warn!("relaunch: {err}"),
       }
    }
@@ -1369,7 +1369,7 @@ mod macos {
    /// relaunch helper through.
    fn redirect_relaunch_helper(image: &Image<'static>) {
       if std::env::var_os("SUNBIRD").is_none() {
-         log::warn!("relaunch: no SUNBIRD launcher, an update restarts without Sunbird");
+         log::warn!("relaunch: no SUNBIRD launcher, an update restarts without Rustcordia");
          return;
       }
       let header = Macos::image_base(image);
@@ -1385,7 +1385,7 @@ mod macos {
          )
       };
       if header == 0 || start.is_null() {
-         log::warn!("relaunch: Discord has no __got, an update restarts without Sunbird");
+         log::warn!("relaunch: Discord has no __got, an update restarts without Rustcordia");
          return;
       }
       let start = start.addr();
@@ -1398,14 +1398,14 @@ mod macos {
          .collect::<Vec<_>>();
       if slots.is_empty() {
          log::warn!(
-            "relaunch: Discord doesn't import posix_spawnp, an update restarts without Sunbird"
+            "relaunch: Discord doesn't import posix_spawnp, an update restarts without Rustcordia"
          );
          return;
       }
       // SAFETY: import slots in Discord's `__got`, swapped before its threads
       // spawn anything, and the detour has the import's C signature.
       match unsafe { image.swap_words(&slots) } {
-         Ok(_) => log::info!("relaunch: Discord's relaunch helper restarts through Sunbird"),
+         Ok(_) => log::info!("relaunch: Discord's relaunch helper restarts through Rustcordia"),
          Err(err) => log::warn!("relaunch: {err}"),
       }
    }
@@ -1428,7 +1428,7 @@ mod macos {
       if unsafe { relaunches(argv) }
          && let Ok(waited) = CString::new(std::process::id().to_string())
       {
-         log::info!("relaunch: Discord restarts through Sunbird's launcher");
+         log::info!("relaunch: Discord restarts through Rustcordia's launcher");
          let shell = c"/bin/sh";
          let waiter = [
             shell.as_ptr().cast_mut(),

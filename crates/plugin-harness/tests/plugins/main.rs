@@ -39,6 +39,7 @@ mod member_count;
 mod message_latency;
 mod message_logger;
 mod message_tags;
+mod mock_text;
 mod more_quick_reactions;
 mod native_titlebar;
 mod new_guild_settings;

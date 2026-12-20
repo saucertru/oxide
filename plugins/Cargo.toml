@@ -35,6 +35,7 @@ members  = [
   "member-count",
   "message-latency",
   "message-tags",
+  "mock-text",
   "more-quick-reactions",
   "native-titlebar",
   "new-guild-settings",

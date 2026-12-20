@@ -112,20 +112,6 @@ fn path() -> Option<PathBuf> {
    phoenix_runtime::state().map(|state| state.home.join("launcher.conf"))
 }
 
-/// The config in `home`, for the startup paths that run before the runtime's
-/// state exists: the defaults when no config exists yet, `None` when one
-/// exists but cannot be read.
-#[must_use]
-pub fn read(home: &std::path::Path) -> Option<LauncherConfig> {
-   match std::fs::read_to_string(home.join("launcher.conf")) {
-      Ok(text) => Some(LauncherConfig::parse(&text)),
-      Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-         Some(LauncherConfig::default())
-      },
-      Err(_) => None,
-   }
-}
-
 /// The file as last read or written, since the settings page reads it every
 /// frame.
 static CURRENT: Mutex<Option<LauncherConfig>> = Mutex::new(None);
@@ -196,7 +182,7 @@ pub fn save_channel(channel: Channel) -> Result<(), String> {
 pub fn save_or_report() {
    if let Err(err) = save() {
       log::warn!("launcher.conf: {err}");
-      phoenix_ui_desktop::toast(&format!("Could not save Sunbird's startup settings: {err}"));
+      phoenix_ui_desktop::toast(&format!("Could not save Rustcordia's startup settings: {err}"));
    }
 }
 

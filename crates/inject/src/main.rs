@@ -100,18 +100,18 @@ mod windows {
    }
 
    const LAUNCHER_ASSET: &str = if cfg!(target_arch = "aarch64") {
-      "sunbird-windows-aarch64.exe"
+      "rustcordia-windows-aarch64.exe"
    } else {
-      "sunbird-windows-x86_64.exe"
+      "rustcordia-windows-x86_64.exe"
    };
-   const SITE: &str = "https://assets.sunbird.tools";
+   const SITE: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
    /// The released launchers. Google Safe Browsing flagged the whole site for
    /// serving them unsigned, so GitHub serves them until they are signed. A
    /// release also carries `version.json` and the Windows loaders, for a
    /// network whose DNS or web filter answers in the site's place.
-   const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download";
+   const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
    /// Every release's assets, in a folder named after its tag.
-   const TAGGED: &str = "https://github.com/sunbird-tools/sunbird/releases/download";
+   const TAGGED: &str = "https://github.com/saucertru/rustcordia/releases/download";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "phoenix-windows-aarch64.dll"
    } else {
@@ -193,9 +193,9 @@ mod windows {
    /// points it at a local server for testing; anything else must be https,
    /// since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
-      let site = env::var("SUNBIRD_SITE").unwrap_or_else(|_| SITE.to_owned());
+      let site = env::var("RUSTCORDIA_SITE").unwrap_or_else(|_| SITE.to_owned());
       if !site_allowed(&site) {
-         misstep::bail!("SUNBIRD_SITE must be https:// or a localhost server, not {site}");
+         misstep::bail!("RUSTCORDIA_SITE must be https:// or a localhost server, not {site}");
       }
       Ok(site.trim_end_matches('/').to_owned())
    }
@@ -229,7 +229,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Rustcordia").as_ptr(),
             icon,
          )
       };
@@ -258,7 +258,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Rustcordia").as_ptr(),
             0x24,
          ) == 6
       }
@@ -432,12 +432,12 @@ mod windows {
    }
 
    /// Set for the launcher a self-update starts, so it doesn't update again.
-   const SELF_UPDATED: &str = "SUNBIRD_SELF_UPDATED";
+   const SELF_UPDATED: &str = "RUSTCORDIA_SELF_UPDATED";
    /// Picks the update channel like `--channel`.
-   const CHANNEL_VAR: &str = "SUNBIRD_CHANNEL";
+   const CHANNEL_VAR: &str = "RUSTCORDIA_CHANNEL";
    /// Picks the Discord install like `--discord`. Discord inherits it, so
    /// every restart through the launcher starts the same install.
-   const DISCORD_VAR: &str = "SUNBIRD_DISCORD";
+   const DISCORD_VAR: &str = "RUSTCORDIA_DISCORD";
 
    /// Where the launcher takes Sunbird from, as `crates/runtime/src/update.rs`
    /// names them in `launcher.conf`.
@@ -468,6 +468,7 @@ mod windows {
       fn base(self, site: &str) -> String {
          match self {
             Self::Stable => site.to_owned(),
+            Self::Prerelease if site == SITE => format!("{TAGGED}/prerelease"),
             Self::Prerelease => format!("{site}/prerelease"),
          }
       }
@@ -736,9 +737,9 @@ mod windows {
          })
          .collect();
       let picked = command_links(
-         "Which Discord should Sunbird start?",
-         "Sunbird found more than one Discord Phoenix install and starts the one you pick from \
-          now on. Run the Sunbird installer again to switch.",
+         "Which Discord should Rustcordia start?",
+         "Rustcordia found more than one Discord Phoenix install and starts the one you pick from \
+          now on. Run the Rustcordia installer again to switch.",
          &labels,
       );
       match picked {
@@ -747,8 +748,8 @@ mod windows {
          Choice::NoDialog => {
             let index = apps.iter().position(|app| app == default).unwrap_or(0);
             inform(&format!(
-               "Sunbird found {} Discord Phoenix installs and starts the one in {}.\n\nRun the \
-                Sunbird installer with --discord <folder> to start another.",
+               "Rustcordia found {} Discord Phoenix installs and starts the one in {}.\n\nRun the \
+                Rustcordia installer with --discord <folder> to start another.",
                apps.len(),
                apps[index].display()
             ));
@@ -778,7 +779,7 @@ mod windows {
          .zip(FIRST..)
          .map(|(text, id)| TaskButton { id, text: text.as_ptr() })
          .collect();
-      let (title, instruction, content) = (wide("Sunbird"), wide(instruction), wide(content));
+      let (title, instruction, content) = (wide("Rustcordia"), wide(instruction), wide(content));
       let config = TaskConfig {
          // `TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS`.
          flags: 0x18,
@@ -855,7 +856,7 @@ mod windows {
       let Some(show) = task_dialog() else {
          return false;
       };
-      let (title, instruction) = (wide("Sunbird"), wide(instruction));
+      let (title, instruction) = (wide("Rustcordia"), wide(instruction));
       // As wide as the lines that replace it, which keep its size.
       let content = wide(opening);
       let config = TaskConfig {
@@ -965,7 +966,7 @@ mod windows {
 
    fn named_channel(name: &str) -> misstep::Result<Channel> {
       Channel::parse(name).with_context(|| {
-         format!("There is no Sunbird channel named {name:?}. Use stable or prerelease.")
+         format!("There is no Rustcordia channel named {name:?}. Use stable or prerelease.")
       })
    }
 
@@ -973,7 +974,7 @@ mod windows {
    /// settings write (`crates/runtime-desktop/src/config.rs`).
    fn conf_path(local: &Path, app: &Path) -> PathBuf {
       crate::discord::data_dir(local, app)
-         .join("sunbird")
+         .join("rustcordia")
          .join("launcher.conf")
    }
 
@@ -986,7 +987,7 @@ mod windows {
          Err(err) if err.kind() == io::ErrorKind::NotFound => String::new(),
          // Saving would drop the file's other settings unseen.
          Err(err) if asked.is_some() => {
-            misstep::bail!("Sunbird couldn't read {}: {err}", path.display());
+            misstep::bail!("Rustcordia couldn't read {}: {err}", path.display());
          },
          Err(_) => return Ok(Channel::default()),
       };
@@ -999,7 +1000,7 @@ mod windows {
          fs::create_dir_all(path.parent().unwrap_or(local))
             .and_then(|()| fs::write(&fresh, with_channel(&conf, asked)))
             .and_then(|()| fs::rename(&fresh, &path))
-            .with_context(|| format!("Sunbird couldn't save its channel in {}.", path.display()))?;
+            .with_context(|| format!("Rustcordia couldn't save its channel in {}.", path.display()))?;
       }
       Ok(asked)
    }
@@ -1031,7 +1032,7 @@ mod windows {
          .filter(|dir| !dir.is_empty())
          .map(PathBuf::from)
          .context("Windows didn't say where your AppData folder is (LOCALAPPDATA is unset).")?;
-      let home = local.join("Sunbird");
+      let home = local.join("Rustcordia");
       let (self_updated, channel_var) = take_env();
       let mut args = env::args_os().skip(1).peekable();
       if let Some(pid) = wait_pid(&mut args)? {
@@ -1048,7 +1049,7 @@ mod windows {
       }
       let args: Vec<OsString> = args.collect();
       let installing =
-         !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("sunbird.exe"));
+         !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("rustcordia.exe"));
       let mut args = args.into_iter().peekable();
       let Some(app) = discord_app(&local, &home, asked_app, installing, asked)? else {
          return Ok(());
@@ -1071,7 +1072,7 @@ mod windows {
       let launcher = if explicit.is_some() {
          env::current_exe()?
       } else {
-         home.join("sunbird.exe")
+         home.join("rustcordia.exe")
       };
       let dll = if let Some(path) = &explicit {
          PathBuf::from(path)
@@ -1082,7 +1083,7 @@ mod windows {
       };
       let dll = dll
          .canonicalize()
-         .context("Sunbird couldn't find its phoenix.dll. Open Sunbird again to download it.")?;
+         .context("Rustcordia couldn't find its phoenix.dll. Open Rustcordia again to download it.")?;
       args.next_if(|arg| arg == "--");
       let args: Vec<OsString> = args.collect();
 
@@ -1094,13 +1095,13 @@ mod windows {
          let with_sunbird = open.iter().any(|&(_, pid)| has_module(pid, dll_name));
          let restart = if no_runtime {
             ask(
-               "Discord is already running.\n\nRestart it without the Sunbird plugin runtime? A \
+               "Discord is already running.\n\nRestart it without the Rustcordia plugin runtime? A \
                 call you are in will end.",
             )
          } else {
             !with_sunbird
                && ask(
-                  "Discord is already running without Sunbird.\n\nRestart it with Sunbird? A call \
+                  "Discord is already running without Rustcordia.\n\nRestart it with Rustcordia? A call \
                    you are in will end.",
                )
          };
@@ -1134,7 +1135,7 @@ mod windows {
       let exe = crate::discord::client(&app).unwrap_or(exe);
       set_restart_env(&launcher, explicit.as_ref().map(|_| dll.as_path()), no_runtime);
       launch(&exe, &app, &dll, &args).context(
-         "Sunbird couldn't start Discord. If an antivirus blocked it, allow Sunbird and open it \
+         "Rustcordia couldn't start Discord. If an antivirus blocked it, allow Rustcordia and open it \
           again.",
       )
    }
@@ -1169,8 +1170,8 @@ mod windows {
       let builds = crate::install::builds(pins.as_deref(), PLATFORM);
       let Some(first) = builds.first() else {
          misstep::bail!(
-            "Sunbird couldn't list Discord's builds, so Discord wasn't installed.\n\nCheck your \
-             internet connection, then open Sunbird again."
+            "Rustcordia couldn't list Discord's builds, so Discord wasn't installed.\n\nCheck your \
+             internet connection, then open Rustcordia again."
          );
       };
       let labels: Vec<String> = builds
@@ -1180,7 +1181,7 @@ mod windows {
       let content = installed.as_ref().map_or_else(
          || {
             format!(
-               "Discord Phoenix isn't installed. Sunbird downloads the build you pick from \
+               "Discord Phoenix isn't installed. Rustcordia downloads the build you pick from \
                 Discord's servers into {}.",
                app.display()
             )
@@ -1192,7 +1193,7 @@ mod windows {
             )
          },
       );
-      let picked = match command_links("Which Discord should Sunbird install?", &content, &labels) {
+      let picked = match command_links("Which Discord should Rustcordia install?", &content, &labels) {
          Choice::Picked(index) => index,
          Choice::Declined => return Ok(None),
          Choice::NoDialog => {
@@ -1208,7 +1209,7 @@ mod windows {
       };
       let package = &builds[picked].package;
       let version = &package.version;
-      let work = app.with_file_name("app.sunbird-install");
+      let work = app.with_file_name("app.rustcordia-install");
       let staged = progress(
          &format!("Installing Discord {version}"),
          "Asking Discord's servers for the package...",
@@ -1218,15 +1219,15 @@ mod windows {
          None => Ok(false),
          Some(Err(err)) => {
             Err(err.context(format!(
-               "Sunbird couldn't download Discord {version}.\n\nCheck your internet connection, \
-                then open Sunbird again."
+               "Rustcordia couldn't download Discord {version}.\n\nCheck your internet connection, \
+                then open Rustcordia again."
             )))
          },
          Some(Ok(staged)) => {
             (|| -> misstep::Result<bool> {
                crate::install::replace(&staged, &app, &work.join("old")).with_context(|| {
                   format!(
-                     "Sunbird couldn't put Discord {version} in {}. Quit Discord, then try again.",
+                     "Rustcordia couldn't put Discord {version} in {}. Quit Discord, then try again.",
                      app.display()
                   )
                })?;
@@ -1259,7 +1260,7 @@ mod windows {
             });
             (
                format!("Discord {version} (recommended)"),
-               format!("The build Sunbird is tested with{size}"),
+               format!("The build Rustcordia is tested with{size}"),
             )
          },
          crate::install::Source::Latest(channel) => {
@@ -1282,12 +1283,12 @@ mod windows {
       }
       if crate::discord::client(app).is_some() {
          misstep::bail!(
-            "{} holds the Electron Discord app. Sunbird runs on Discord Phoenix only.",
+            "{} holds the Electron Discord app. Rustcordia runs on Discord Phoenix only.",
             app.display()
          );
       }
       misstep::bail!(
-         "Discord Phoenix is not installed in {}. Install it first, then open Sunbird again.",
+         "Discord Phoenix is not installed in {}. Install it first, then open Rustcordia again.",
          app.display()
       );
    }
@@ -1305,10 +1306,10 @@ mod windows {
       // SAFETY: the launcher is single-threaded. Discord and its restart helper
       // inherit these settings with the rest of the environment.
       unsafe {
-         env::set_var("SUNBIRD_RESTART_EXE", launcher);
-         env::set_var("SUNBIRD_RESTART_ARGS", OsString::from_wide(&restart_args));
+         env::set_var("RUSTCORDIA_RESTART_EXE", launcher);
+         env::set_var("RUSTCORDIA_RESTART_ARGS", OsString::from_wide(&restart_args));
          if no_runtime {
-            env::set_var("SUNBIRD_GATE_ONLY", "1");
+            env::set_var("RUSTCORDIA_GATE_ONLY", "1");
          }
       }
    }
@@ -1430,18 +1431,21 @@ mod windows {
    ) -> misstep::Result<Option<PathBuf>> {
       let channel = channel(local, app, asked)?;
       fs::create_dir_all(home)?;
-      let launcher = home.join("sunbird.exe");
+      let launcher = home.join("rustcordia.exe");
       // What the last self-update moved aside, once that launcher exited.
-      let _ = fs::remove_file(home.join("sunbird.exe.old"));
+      let _ = fs::remove_file(home.join("rustcordia.exe.old"));
       let me = env::current_exe()?;
       let copied = !same_file(&me, &launcher);
       if copied {
          fs::copy(&me, &launcher).with_context(|| {
-            format!("Sunbird couldn't install itself into {}.", home.display())
+            format!("Rustcordia couldn't install itself into {}.", home.display())
          })?;
          // Missing shortcuts never stop Discord from starting, and a shortcut
          // the user deleted stays deleted until they run the installer again.
          let _ = crate::shortcuts::sync(app, &launcher, false);
+         if let Some(from) = me.parent() {
+            unpacked(from, home, &conf_path(local, app).with_file_name("plugins"))?;
+         }
       }
       // Discord's own shortcuts start it at the access gate while this fails.
       // Routed shortcuts start the saved install, so only its are routed.
@@ -1481,6 +1485,10 @@ mod windows {
             }
          } else {
             let version = loader_version(&manifest).context("version.json has no loader")?;
+            // A build installed by hand ahead of the newest release stays.
+            if !switching && dll.is_file() && installed.trim() > version {
+               return Ok(true);
+            }
             // A channel install is never staged into, so holding for its pin
             // would keep the old loader until Discord's own updater catches up.
             if !switching
@@ -1519,13 +1527,65 @@ mod windows {
          Ok(false) => Ok(None),
          Err(err) if !dll.is_file() => {
             Err(err.context(
-               "Sunbird couldn't download its files, so Discord wasn't started.\n\nCheck your \
-                internet connection, then open Sunbird again. A Wi-Fi sign-in page, an \
+               "Rustcordia couldn't download its files, so Discord wasn't started.\n\nCheck your \
+                internet connection, then open Rustcordia again. A Wi-Fi sign-in page, an \
                 antivirus, or a DNS or web filter can also block the download.",
             ))
          },
          _ => Ok(Some(dll)),
       }
+   }
+
+   /// Installs the loader and plugins that lie beside a launcher run from the
+   /// download folder, so a first start needs no network. Plugins already in
+   /// `plugins` stay as they are.
+   fn unpacked(from: &Path, home: &Path, plugins: &Path) -> misstep::Result<()> {
+      if let Ok(bytes) = fs::read(from.join("phoenix.dll"))
+         && bytes.starts_with(b"MZ")
+         && let Some(version) = marked_version(&bytes)
+      {
+         let fresh = home.join(format!("phoenix.dll.{}.new", std::process::id()));
+         fs::write(&fresh, &bytes)?;
+         place(
+            &home.join("phoenix.dll"),
+            &fresh,
+            &home.join("version.txt"),
+            &version,
+         )?;
+      }
+      let Ok(entries) = fs::read_dir(from.join("plugins")) else {
+         return Ok(());
+      };
+      fs::create_dir_all(plugins)?;
+      for entry in entries.flatten() {
+         let path = entry.path();
+         let to = plugins.join(entry.file_name());
+         if path.extension().is_some_and(|ext| ext == "wasm") && !to.exists() {
+            fs::copy(&path, &to)?;
+         }
+      }
+      Ok(())
+   }
+
+   /// The version a loader carries (`crates/runtime/src/update.rs`). The
+   /// marker's own name also stands alone in the DLL, so only one followed by
+   /// a whole version counts.
+   fn marked_version(bytes: &[u8]) -> Option<String> {
+      const MARK: &[u8] = b"phoenix-version:";
+      bytes
+         .windows(MARK.len())
+         .enumerate()
+         .filter(|(_, window)| *window == MARK)
+         .find_map(|(at, _)| {
+            let rest = &bytes[at + MARK.len()..];
+            let end = rest.iter().take(64).position(|&byte| byte == b';')?;
+            let version = std::str::from_utf8(&rest[..end]).ok()?;
+            (!version.is_empty()
+               && version
+                  .chars()
+                  .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')))
+            .then(|| version.to_owned())
+         })
    }
 
    /// The Discord build `site`'s newest loader is released with, when
@@ -1590,10 +1650,10 @@ mod windows {
       if crc32fast::hash(&fs::read(launcher)?) == expected {
          return Ok(false);
       }
-      let fresh = launcher.with_file_name(format!("sunbird.exe.{}.new", std::process::id()));
-      let installed = download(url, &fresh, "Downloading the Sunbird update", 1).and_then(|()| {
+      let fresh = launcher.with_file_name(format!("rustcordia.exe.{}.new", std::process::id()));
+      let installed = download(url, &fresh, "Downloading the Rustcordia update", 1).and_then(|()| {
          if !is_launcher(&fs::read(&fresh)?, expected) {
-            misstep::bail!("the downloaded sunbird.exe is not the one version.json lists");
+            misstep::bail!("the downloaded rustcordia.exe is not the one version.json lists");
          }
          Ok(replace(launcher, &fresh)?)
       });
@@ -1694,11 +1754,15 @@ mod windows {
             launcher: if site == SITE {
                format!("{RELEASES}/{LAUNCHER_ASSET}")
             } else {
-               format!("{site}/plugins/{LAUNCHER_ASSET}")
+               format!("{site}/{LAUNCHER_ASSET}")
             },
-            loader:   format!("{site}/plugins/{LOADER_ASSET}"),
+            loader:   format!("{site}/{LOADER_ASSET}"),
             // Both channels' site keeps them at its root.
-            kept:     format!("{root}/loaders"),
+            kept:     if root == SITE {
+               TAGGED.to_owned()
+            } else {
+               format!("{root}/loaders")
+            },
             site:     Some(site),
          }
       }
@@ -1805,14 +1869,14 @@ mod windows {
          .and_then(crate::discord::app_in)
          .or_else(|| saved_app(home))
          .unwrap_or_else(|| default_app(local));
-      let _ = crate::shortcuts::sync(&app, &home.join("sunbird.exe"), true);
+      let _ = crate::shortcuts::sync(&app, &home.join("rustcordia.exe"), true);
       // SAFETY: both strings are NUL-terminated and outlive the call. A
       // value that isn't there is not an error worth reporting.
       unsafe {
          RegDeleteKeyValueW(
             HKEY_CURRENT_USER,
             wide(r"Software\Microsoft\Windows\CurrentVersion\Run").as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Rustcordia").as_ptr(),
          );
       }
       match fs::remove_dir_all(home) {
@@ -1823,7 +1887,7 @@ mod windows {
                home.display()
             ));
          },
-         _ => inform("Sunbird is uninstalled. Discord itself was not changed."),
+         _ => inform("Rustcordia is uninstalled. Discord itself was not changed."),
       }
    }
 
@@ -1855,16 +1919,46 @@ mod windows {
 
       #[test]
       fn reads_listed_crcs() {
-         const EXE: &str = "sunbird-windows-x86_64.exe";
+         const EXE: &str = "rustcordia-windows-x86_64.exe";
          const DLL: &str = "phoenix-windows-x86_64.dll";
          let manifest = "{\n  \"loader\": \"1\",\n  \"loader_crcs\": {\n    \
                          \"phoenix-windows-x86_64.dll\": 169525743\n  },\n  \
                          \"launcher_crcs\": {\n    \"sunbird-linux.sh\": 7,\n    \
-                         \"sunbird-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
+                         \"rustcordia-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
          assert_eq!(super::listed_crc(manifest, EXE), Some(0xDEAD_BEEF));
          assert_eq!(super::listed_crc(manifest, DLL), Some(169_525_743));
          assert_eq!(super::listed_crc("{\"loader\": \"1\"}", DLL), None);
-         assert_eq!(super::listed_crc("{\"sunbird-windows-x86_64.exe\": \"x\"}", EXE), None);
+         assert_eq!(super::listed_crc("{\"rustcordia-windows-x86_64.exe\": \"x\"}", EXE), None);
+      }
+
+      #[test]
+      fn installs_what_the_download_holds() {
+         let dir = std::env::temp_dir().join(format!("rustcordia-zip-{}", std::process::id()));
+         let (zip, home, plugins) = (dir.join("zip"), dir.join("home"), dir.join("data/plugins"));
+         std::fs::create_dir_all(zip.join("plugins")).unwrap();
+         std::fs::create_dir_all(&home).unwrap();
+         let dll = b"MZ phoenix-version:\0 phoenix-version:2026.12.21.0000-abc1234; tail";
+         std::fs::write(zip.join("phoenix.dll"), dll).unwrap();
+         std::fs::write(zip.join("plugins/mock-text.wasm"), b"new").unwrap();
+         std::fs::write(zip.join("plugins/notes.txt"), b"no").unwrap();
+
+         super::unpacked(&zip, &home, &plugins).unwrap();
+
+         assert_eq!(std::fs::read(home.join("phoenix.dll")).unwrap(), dll);
+         assert_eq!(
+            std::fs::read_to_string(home.join("version.txt")).unwrap(),
+            "2026.12.21.0000-abc1234"
+         );
+         assert!(!plugins.join("notes.txt").exists());
+
+         // A plugin the user already has is theirs.
+         std::fs::write(plugins.join("mock-text.wasm"), b"edited").unwrap();
+         super::unpacked(&zip, &home, &plugins).unwrap();
+         assert_eq!(std::fs::read(plugins.join("mock-text.wasm")).unwrap(), b"edited");
+
+         // A launcher run on its own has nothing to install.
+         super::unpacked(&dir.join("empty"), &home, &plugins).unwrap();
+         let _ = std::fs::remove_dir_all(&dir);
       }
 
       #[test]
@@ -1876,25 +1970,25 @@ mod windows {
 
          const DLL: &str = super::LOADER_ASSET;
          const EXE: &str = super::LAUNCHER_ASSET;
-         const LATEST: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download";
+         const LATEST: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
 
          let stable = Origin::site(super::SITE, Channel::Stable);
-         assert_eq!(stable.manifest, "https://assets.sunbird.tools/version.json");
+         assert_eq!(stable.manifest, format!("{LATEST}/version.json"));
          assert_eq!(stable.launcher, format!("{LATEST}/{EXE}"));
-         assert_eq!(stable.loader, format!("https://assets.sunbird.tools/plugins/{DLL}"));
-         assert_eq!(stable.kept, "https://assets.sunbird.tools/loaders");
+         assert_eq!(stable.loader, format!("{LATEST}/{DLL}"));
+         assert_eq!(stable.kept, super::TAGGED);
          assert_eq!(stable.site.as_deref(), Some(super::SITE));
 
          let pre = Origin::site(super::SITE, Channel::Prerelease);
-         assert_eq!(pre.manifest, "https://assets.sunbird.tools/prerelease/version.json");
+         assert_eq!(pre.manifest, format!("{}/prerelease/version.json", super::TAGGED));
          assert_eq!(
             pre.launcher,
-            format!("https://assets.sunbird.tools/prerelease/plugins/{EXE}")
+            format!("{}/prerelease/{EXE}", super::TAGGED)
          );
          assert_eq!(pre.kept, stable.kept);
 
          let local = Origin::site("http://127.0.0.1:8080", Channel::Stable);
-         assert_eq!(local.launcher, format!("http://127.0.0.1:8080/plugins/{EXE}"));
+         assert_eq!(local.launcher, format!("http://127.0.0.1:8080/{EXE}"));
 
          let releases = Origin::releases();
          assert_eq!(releases.manifest, format!("{LATEST}/version.json"));
@@ -1902,7 +1996,7 @@ mod windows {
          assert_eq!(releases.loader, format!("{LATEST}/{DLL}"));
          assert_eq!(
             format!("{}/v0.8.1/{DLL}", releases.kept),
-            format!("https://github.com/sunbird-tools/sunbird/releases/download/v0.8.1/{DLL}")
+            format!("https://github.com/saucertru/rustcordia/releases/download/v0.8.1/{DLL}")
          );
          assert_eq!(releases.site, None);
       }
@@ -1915,10 +2009,10 @@ mod windows {
             Err(std::io::Error::other("HTTP 404")).context("fetching version.json")?;
             Ok(())
          }
-         let err = download().context("Sunbird couldn't download its files.").unwrap_err();
+         let err = download().context("Rustcordia couldn't download its files.").unwrap_err();
          assert_eq!(
             super::describe(&err),
-            "Sunbird couldn't download its files.\n\nDetails: fetching version.json: HTTP 404"
+            "Rustcordia couldn't download its files.\n\nDetails: fetching version.json: HTTP 404"
          );
          let bare: misstep::Report = std::io::Error::other("no context").into();
          assert_eq!(super::describe(&bare), "no context");
@@ -1940,13 +2034,13 @@ mod windows {
          let dir = std::env::temp_dir().join(format!("sunbird-replace-{}", std::process::id()));
          let _ = std::fs::remove_dir_all(&dir);
          std::fs::create_dir_all(&dir).unwrap();
-         let dest = dir.join("sunbird.exe");
-         let fresh = dir.join("sunbird.exe.1.new");
+         let dest = dir.join("rustcordia.exe");
+         let fresh = dir.join("rustcordia.exe.1.new");
          std::fs::write(&dest, "old").unwrap();
          std::fs::write(&fresh, "new").unwrap();
          super::replace(&dest, &fresh).unwrap();
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");
-         assert!(!fresh.exists() && !dir.join("sunbird.exe.old").exists());
+         assert!(!fresh.exists() && !dir.join("rustcordia.exe.old").exists());
          // Without a fresh file it fails, and the current one goes back.
          assert!(super::replace(&dest, &fresh).is_err());
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");

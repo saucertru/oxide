@@ -109,8 +109,13 @@ impl Progress {
 pub fn builds(pins: Option<&str>, platform: &str) -> Vec<Build> {
    let (pinned, latest) = thread::scope(|scope| {
       let pinned = scope.spawn(|| {
-         let pins = crate::http::text(pins?, Duration::from_secs(10)).ok()?;
-         crate::loaders::pin(&pins, platform)
+         // Without a release to ask, the pins this launcher was built with.
+         pins
+            .and_then(|url| crate::http::text(url, Duration::from_secs(10)).ok())
+            .and_then(|pins| crate::loaders::pin(&pins, platform))
+            .or_else(|| {
+               crate::loaders::pin(include_str!("../../../web/discord.json"), platform)
+            })
       });
       let latest = CHANNELS.map(|channel| {
          scope.spawn(move || {
@@ -269,7 +274,7 @@ mod tests {
    fn installs_where_the_launcher_finds_discord() {
       let local = std::env::temp_dir().join(format!("sunbird-install-{}", std::process::id()));
       let app = local.join(r"DiscordPhoenix\app");
-      let work = local.join(r"DiscordPhoenix\app.sunbird-install");
+      let work = local.join(r"DiscordPhoenix\app.rustcordia-install");
       let staged = work.join("app");
       fs::create_dir_all(&staged).unwrap();
       fs::write(staged.join("DiscordDevelopment.exe"), "new").unwrap();

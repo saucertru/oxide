@@ -125,13 +125,13 @@ pub enum WasmError {
    UnknownImport { name: String, import: String },
    #[error("{name}: the sunbird:manifest section is missing or not JSON")]
    Manifest { name: String },
-   #[error("{name}: needs Sunbird {min} or newer")]
+   #[error("{name}: needs Rustcordia {min} or newer")]
    TooOld { name: String, min: String },
    #[error("{name}: needs a Discord build from {min} or later, update Discord")]
    DiscordTooOld { name: String, min: String },
    /// The plugin imports a function or type this host lacks: one added after
    /// this Sunbird, or one removed since the plugin was built.
-   #[error("{name}: built for another Sunbird, check for updates ({detail})")]
+   #[error("{name}: built for another Rustcordia, check for updates ({detail})")]
    Outdated { name: String, detail: String },
    #[error("{name}: {message}")]
    Start { name: String, message: String },

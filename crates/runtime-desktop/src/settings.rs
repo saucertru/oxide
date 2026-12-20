@@ -80,8 +80,8 @@ const MAX_ENTRY: usize = 0x200;
 const MAX_CLOSURE: usize = 0x40;
 
 /// The Sunbird category's key and label in the sidebar.
-const SECTION_KEY: &CStr = c"SUNBIRD_SETTINGS_SECTION";
-const SECTION_TEXT: &CStr = c"Sunbird Settings";
+const SECTION_KEY: &CStr = c"RUSTCORDIA_SETTINGS_SECTION";
+const SECTION_TEXT: &CStr = c"Rustcordia Settings";
 
 /// `host::section`'s render shape.
 type RenderFn = unsafe extern "C" fn(
@@ -334,7 +334,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    if install_entry(image, ix, page_offset) {
       let _ = MODE.set(Mode::Entry);
       log::info!(
-         "desktop settings: Sunbird has its own entry, page {} stays Phoenix",
+         "desktop settings: Rustcordia has its own entry, page {} stays Phoenix",
          phoenix_page()
       );
    } else {
@@ -352,8 +352,8 @@ fn found<T>(result: Found<T>) -> Option<T> {
 /// Falls back to page 24 as Sunbird: its `Phoenix` name and the `PHOENIX` that
 /// ends its id replaced in place.
 fn relabel(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
-   const NAME: &[u8] = b"Sunbird";
-   const SUFFIX: &[u8] = b"SUNBIRD";
+   const NAME: &[u8] = b"Rustcor";
+   const SUFFIX: &[u8] = b"RUSTCOR";
    const _: () = assert!(NAME.len() == b"Phoenix".len());
    const _: () = assert!(SUFFIX.len() == b"PHOENIX".len());
 
@@ -373,7 +373,7 @@ fn relabel(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    match written {
       Ok(()) => {
          let _ = MODE.set(Mode::TakeOver);
-         log::info!("desktop settings: page {} is Sunbird", phoenix_page());
+         log::info!("desktop settings: page {} is Rustcordia", phoenix_page());
       },
       Err(err) => log::warn!("desktop settings: relabel failed: {err}"),
    }
@@ -624,9 +624,9 @@ fn install_entry(
       rows.push
    );
    if !hook_unselect(image, ix, &rows) {
-      log::warn!("desktop settings: the active page stays selected beside Sunbird");
+      log::warn!("desktop settings: the active page stays selected beside Rustcordia");
    } else if !hook_title(image, ix, page_offset) {
-      log::warn!("desktop settings: the active page's title stays beside Sunbird");
+      log::warn!("desktop settings: the active page's title stays beside Rustcordia");
    }
    true
 }
@@ -635,7 +635,7 @@ fn install_entry(
 /// own row, which changes no page under Sunbird, closes it too.
 fn hook_select(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>, select: usize) {
    if found(ix.hookable(select)).is_none() {
-      log::warn!("desktop settings: page 24's own row stays under Sunbird");
+      log::warn!("desktop settings: page 24's own row stays under Rustcordia");
       return;
    }
    // SAFETY: runs from `prepare` before Discord's threads; the detour forwards

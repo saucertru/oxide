@@ -261,7 +261,7 @@ pub fn carry_login() -> misstep::Result<()> {
       if err.raw_os_error() == Some(ERROR_NOT_FOUND) {
          return Ok(());
       }
-      misstep::bail!("Sunbird couldn't read Discord's saved login: {err}");
+      misstep::bail!("Rustcordia couldn't read Discord's saved login: {err}");
    }
    // SAFETY: CredEnumerateW returned `count` credential pointers at `list`.
    let credentials = unsafe { slice::from_raw_parts(list, count as usize) };
@@ -306,7 +306,7 @@ pub fn carry_login() -> misstep::Result<()> {
    unsafe { CredFree(list.cast()) };
    result.map_err(|err| {
       misstep::report!(
-         "Sunbird installed the Discord update but couldn't carry over your login, so Discord may \
+         "Rustcordia installed the Discord update but couldn't carry over your login, so Discord may \
           ask you to sign in again: {err}"
       )
    })
@@ -357,7 +357,7 @@ fn swap(staged: &Path, app: &Path) -> misstep::Result<()> {
       }
       let old = if dest.is_file() {
          let mut old = dest.clone().into_os_string();
-         old.push(".sunbird-old");
+         old.push(".rustcordia-old");
          let old = PathBuf::from(old);
          let _ = fs::remove_file(&old);
          fs::rename(&dest, &old)?;
@@ -385,12 +385,12 @@ fn swap(staged: &Path, app: &Path) -> misstep::Result<()> {
       }
       if !stuck.is_empty() {
          misstep::bail!(
-            "Sunbird couldn't install the Discord update ({err}) or put these files back, so \
+            "Rustcordia couldn't install the Discord update ({err}) or put these files back, so \
              reinstall Discord: {}",
             stuck.join(", ")
          );
       }
-      misstep::bail!("Sunbird couldn't install the Discord update: {err}");
+      misstep::bail!("Rustcordia couldn't install the Discord update: {err}");
    }
    // A helper Discord left running keeps its old copy until it exits.
    for old in moved.into_iter().filter_map(|(_, _, old)| old) {
@@ -574,7 +574,7 @@ mod tests {
          "added"
       );
       assert_eq!(fs::read_to_string(app.join("kept.txt")).unwrap(), "kept");
-      assert!(!app.join("Discord.exe.sunbird-old").exists());
+      assert!(!app.join("Discord.exe.rustcordia-old").exists());
       fs::remove_dir_all(root).unwrap();
    }
 

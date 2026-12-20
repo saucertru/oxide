@@ -524,7 +524,7 @@ fn off(why: String) {
 
 fn tell(title: &'static str, body: String) {
    let _ = std::thread::Builder::new().spawn(move || {
-      let notice = notices::Notice::plain("Sunbird", title, Some(&body));
+      let notice = notices::Notice::plain("Rustcordia", title, Some(&body));
       notices::show_when_ready(notice, Duration::from_secs(30));
    });
 }
@@ -1151,7 +1151,7 @@ mod tests {
       let home =
          std::env::temp_dir().join(format!("sunbird-local-face-test-{}", std::process::id()));
       std::fs::create_dir_all(home.join("themes")).expect("themes folder");
-      let css = "@font-face { font-family: \"Sunbird Missing\"; src: url(\"fonts/missing.ttf\"); }
+      let css = "@font-face { font-family: \"Rustcordia Missing\"; src: url(\"fonts/missing.ttf\"); }
                  @font-face { font-family: \"gg sans\"; src: local(\"sunbird missing\"); }
                  @font-face { font-family: \"gg sans mono\"; src: local(\"Menlo\"); }";
       let elements = Arc::new(ThemeSpec::parse_css(css).elements());
