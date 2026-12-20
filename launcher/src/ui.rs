@@ -325,15 +325,18 @@ impl Window {
                 self.get_discord(ctx, package);
             }
         }
+        if works && self.picked.as_ref().is_some_and(|discord| self.supported(discord) == Some(false)) {
+            ui.label(RichText::new("The mod may not load on this version. One marked Supported is safer.").size(14.0).color(POLLEN));
+        }
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             let mut skip = self.settings.skip_window;
             if tick(ui, &mut skip, "Skip this window next time") {
                 self.settings.skip_window = skip;
                 self.save();
             }
-            if skip {
-                ui.label(RichText::new("To come back, open Rustcordia Launcher from the Start Menu.").size(13.0).color(MIST));
-            }
+            // Always laid out, so ticking the box never moves the buttons.
+            let hint = if skip { "To come back, open Rustcordia Launcher from the Start Menu." } else { " " };
+            ui.label(RichText::new(hint).size(13.0).color(MIST));
             ui.add_space(4.0);
             let ready = self.picked.is_some() && !busy;
             ui.allocate_ui_with_layout(vec2(ui.available_width(), 52.0), Layout::left_to_right(Align::Center), |ui| {
