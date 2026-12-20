@@ -12,3 +12,6 @@ Changed by saucertru from 21 December 2026, starting from Sunbird commit 40a3330
 - The download installs without a network connection.
 - Removed the early access gate and build expiry bypasses, and the Staff Unlock switch.
 - Added the `mock-text` plugin.
+- Replaced the launcher. `launcher/` is written from scratch for Rustcordia and shares no code with
+  Sunbird's, which stays in `crates/inject` but is no longer built or shipped. Its font, Bricolage
+  Grotesque, has its own licence in `launcher/assets`.

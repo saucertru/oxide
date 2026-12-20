@@ -984,7 +984,8 @@ fn launcher() -> Option<PathBuf> {
 fn set_autostart(mode: Autostart) -> Result<(), Error> {
    let command = match mode {
       Autostart::Disabled => None,
-      Autostart::Normal => Some(run_command(&installed_launcher()?, "")),
+      // `--` starts Discord without the launcher's window.
+      Autostart::Normal => Some(run_command(&installed_launcher()?, " --")),
       Autostart::Minimized => Some(run_command(&installed_launcher()?, " -- --start-minimized")),
    };
    write_units(RUN_KEY, RUN_VALUE, command.as_deref())

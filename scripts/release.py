@@ -6,7 +6,7 @@
 `plugins.jsonl` is what `plugin-pack` prints. <out dir> gets the files the launcher and the in-app
 updater download, all flat, and Rustcordia-windows.zip for people to install from.
 """
-import json, pathlib, re, shutil, sys, zipfile, zlib
+import hashlib, json, pathlib, re, shutil, sys, zipfile, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DLL, EXE = "phoenix-windows-x86_64.dll", "rustcordia-windows-x86_64.exe"
@@ -18,18 +18,17 @@ README = """RUSTCORDIA FOR WINDOWS
 2. Extract this whole zip. Don't run it from inside the zip.
 3. Quit Discord fully, including the tray icon.
 4. Run rustcordia.exe. Windows may warn that it doesn't know the app.
-5. In Discord, open User Settings and look for "Rustcordia Settings".
+5. Pick a Discord marked "Supported" and press Start Discord. If you don't
+   have one, the window can get it for you.
+6. In Discord, open User Settings and look for "Rustcordia Settings".
 
 More plugins are in the more-plugins folder. Install one in Discord with
 Rustcordia Settings > Plugins > install from a file.
 
-Start Discord without plugins:  rustcordia.exe --no-runtime
-Remove Rustcordia:              rustcordia.exe --uninstall
-
 Client mods are against Discord's Terms of Service. Try it on an alt first.
 
-Based on Sunbird, https://github.com/sunbird-tools/sunbird, licensed under the
-EUPL-1.2. Not affiliated with Discord or Sunbird. Source code:
+The mod (phoenix.dll) and plugins are based on Sunbird,
+https://github.com/sunbird-tools/sunbird, licensed under the EUPL-1.2. Not affiliated with Discord or Sunbird. Source code:
 https://github.com/saucertru/rustcordia
 """
 
@@ -73,6 +72,8 @@ def main(dll, exe, plugins, listed, out):
         "plugin_versions": versions,
         "plugin_min_discord": oldest,
         "discord_loaders": {},
+        # What the launcher checks its downloads against.
+        "sha256": {file: hashlib.sha256((out / file).read_bytes()).hexdigest() for file in (DLL, EXE)},
     })
     shutil.copy(ROOT / "web/discord.json", out)
 

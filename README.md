@@ -10,6 +10,12 @@ settings. Windows only for now. Based on [Sunbird](https://github.com/sunbird-to
 Get `Rustcordia-windows.zip` from [Releases](../../releases/latest), extract it, quit Discord and
 run `rustcordia.exe`. You need access to Phoenix on your account; Rustcordia doesn't unlock it.
 
+## Where things are
+
+- `launcher/`: the window that finds, updates and starts Discord. Our own code.
+- `crates/`: the mod itself, from Sunbird, being replaced over time.
+- `plugins/`: `mock-text` is ours, the rest are Sunbird's.
+
 ## Make a plugin
 
 Copy `plugins/mock-text`, rename it in its `Cargo.toml`, and add it to `plugins/Cargo.toml`. Then:

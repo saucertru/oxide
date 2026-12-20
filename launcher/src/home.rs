@@ -1,0 +1,256 @@
+//! Rustcordia's own folder, `%LOCALAPPDATA%\Rustcordia`, and what it remembers.
+
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+use serde::{Deserialize, Serialize};
+
+use crate::{Result, discord::Discord};
+
+pub const EXE: &str = "rustcordia.exe";
+pub const DLL: &str = "phoenix.dll";
+
+#[derive(Clone)]
+pub struct Home {
+    pub local: PathBuf,
+    pub dir: PathBuf,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// The install folder of the Discord to start.
+    pub discord: Option<PathBuf>,
+    /// Start Discord straight away instead of showing the window.
+    pub skip_window: bool,
+}
+
+impl Home {
+    pub fn locate() -> Result<Self> {
+        let local = std::env::var_os("LOCALAPPDATA")
+            .filter(|dir| !dir.is_empty())
+            .ok_or("Windows didn't say where your AppData folder is.")?;
+        let local = PathBuf::from(local);
+        Ok(Self { dir: local.join("Rustcordia"), local })
+    }
+
+    pub fn exe(&self) -> PathBuf {
+        self.dir.join(EXE)
+    }
+
+    pub fn dll(&self) -> PathBuf {
+        self.dir.join(DLL)
+    }
+
+    /// The installed mod's version. The mod itself also reads this file.
+    pub fn mod_version(&self) -> Option<String> {
+        let version = fs::read_to_string(self.dir.join("version.txt")).ok()?;
+        let version = version.trim();
+        (self.dll().is_file() && !version.is_empty()).then(|| version.to_owned())
+    }
+
+    pub fn settings(&self) -> Settings {
+        fs::read(self.dir.join("settings.json"))
+            .ok()
+            .and_then(|text| serde_json::from_slice(&text).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, settings: &Settings) -> Result<()> {
+        fs::create_dir_all(&self.dir)?;
+        let text = serde_json::to_vec_pretty(settings)?;
+        Ok(put(&self.dir.join("settings.json"), &text)?)
+    }
+
+    /// Installs what lies beside a launcher that was started from its download
+    /// folder. True when this was such a start.
+    pub fn install_from(&self, me: &Path) -> Result<bool> {
+        if same(me, &self.exe()) {
+            let _ = fs::remove_file(self.dir.join("rustcordia.exe.old"));
+            return Ok(false);
+        }
+        fs::create_dir_all(&self.dir)?;
+        put(&self.exe(), &fs::read(me)?)?;
+        let from = me.parent().unwrap_or(me);
+        if let Ok(dll) = fs::read(from.join(DLL)) {
+            let version = version_in(&dll).ok_or("The phoenix.dll beside this app isn't Rustcordia's.")?;
+            self.put_mod(&dll, &version)?;
+        }
+        if let Ok(entries) = fs::read_dir(from.join("plugins")) {
+            let seeds = self.dir.join("starter-plugins");
+            fs::create_dir_all(&seeds)?;
+            for entry in entries.flatten().filter(|entry| is_plugin(&entry.path())) {
+                fs::copy(entry.path(), seeds.join(entry.file_name()))?;
+            }
+        }
+        Ok(true)
+    }
+
+    pub fn put_mod(&self, dll: &[u8], version: &str) -> Result<()> {
+        // Without a version the next start reinstalls, so a crash between
+        // these steps never leaves a version naming the wrong file.
+        let stamp = self.dir.join("version.txt");
+        let _ = fs::remove_file(&stamp);
+        put(&self.dll(), dll)?;
+        Ok(put(&stamp, version.as_bytes())?)
+    }
+
+    /// Gives `discord` each starter plugin once. One the user removes stays
+    /// removed, and one they already have is left alone.
+    pub fn seed_plugins(&self, discord: &Discord) -> Result<()> {
+        let data = plugin_home(discord);
+        let given_path = data.join("starter-plugins.txt");
+        let mut given = fs::read_to_string(&given_path).unwrap_or_default();
+        let Ok(entries) = fs::read_dir(self.dir.join("starter-plugins")) else {
+            return Ok(());
+        };
+        for entry in entries.flatten().filter(|entry| is_plugin(&entry.path())) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if given.lines().any(|line| line == name) {
+                continue;
+            }
+            let to = data.join("plugins").join(&name);
+            fs::create_dir_all(data.join("plugins"))?;
+            if !to.exists() {
+                fs::copy(entry.path(), to)?;
+            }
+            given.push_str(&name);
+            given.push('\n');
+            put(&given_path, given.as_bytes())?;
+        }
+        Ok(())
+    }
+}
+
+/// Where the mod keeps its files for `discord`.
+pub fn plugin_home(discord: &Discord) -> PathBuf {
+    discord.data.join("rustcordia")
+}
+
+/// A line of `launcher.conf`, which the mod's settings inside Discord write.
+pub fn conf(discord: &Discord, key: &str) -> Option<String> {
+    let text = fs::read_to_string(plugin_home(discord).join("launcher.conf")).ok()?;
+    text.lines()
+        .filter_map(|line| line.split_once('='))
+        .filter(|(name, _)| name.trim() == key)
+        .last()
+        .map(|(_, value)| value.trim().to_owned())
+}
+
+fn is_plugin(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "wasm" || ext == "js")
+}
+
+/// The version built into the mod's DLL as `phoenix-version:<version>;`.
+pub fn version_in(dll: &[u8]) -> Option<String> {
+    const TAG: &[u8] = b"phoenix-version:";
+    if !dll.starts_with(b"MZ") {
+        return None;
+    }
+    let mut rest = dll;
+    while let Some(at) = rest.windows(TAG.len()).position(|bytes| bytes == TAG) {
+        rest = &rest[at + TAG.len()..];
+        let text: Vec<u8> = rest.iter().copied().take(80).take_while(|&byte| byte != b';').collect();
+        let plain = |byte: &u8| byte.is_ascii_alphanumeric() || b".-_".contains(byte);
+        if (2..80).contains(&text.len()) && text.iter().all(plain) {
+            return String::from_utf8(text).ok();
+        }
+    }
+    None
+}
+
+pub fn same(a: &Path, b: &Path) -> bool {
+    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Writes `path` whole or not at all. Windows won't overwrite a program that is
+/// running but lets it be renamed, so the old one steps aside first.
+pub fn put(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let named = |suffix: &str| {
+        let mut name = path.as_os_str().to_owned();
+        name.push(suffix);
+        PathBuf::from(name)
+    };
+    let (new, old) = (named(".new"), named(".old"));
+    fs::write(&new, bytes)?;
+    let _ = fs::remove_file(&old);
+    let had = fs::rename(path, &old).is_ok();
+    if let Err(err) = fs::rename(&new, path) {
+        if had {
+            let _ = fs::rename(&old, path);
+        }
+        let _ = fs::remove_file(&new);
+        return Err(err);
+    }
+    let _ = fs::remove_file(&old);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MOD: &[u8] = b"MZ..phoenix-version:\0..phoenix-version:2026.12.21.0100-abc1234;..";
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("rustcordia-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn reads_the_mods_version() {
+        assert_eq!(version_in(MOD).as_deref(), Some("2026.12.21.0100-abc1234"));
+        assert_eq!(version_in(b"<html>phoenix-version:1.2;"), None);
+        assert_eq!(version_in(b"MZ phoenix-version:"), None);
+    }
+
+    #[test]
+    fn installs_a_download_and_gives_plugins_once() {
+        let dir = scratch("install");
+        let home = Home { local: dir.clone(), dir: dir.join("Rustcordia") };
+        let zip = dir.join("zip");
+        fs::create_dir_all(zip.join("plugins")).unwrap();
+        fs::write(zip.join(EXE), b"MZ launcher").unwrap();
+        fs::write(zip.join(DLL), MOD).unwrap();
+        fs::write(zip.join("plugins/mock-text.wasm"), b"plugin").unwrap();
+
+        assert!(home.install_from(&zip.join(EXE)).unwrap());
+        assert_eq!(home.mod_version().as_deref(), Some("2026.12.21.0100-abc1234"));
+        assert!(!home.install_from(&home.exe()).unwrap());
+
+        let discord = Discord {
+            name: String::new(),
+            root: dir.clone(),
+            app: dir.clone(),
+            exe: dir.clone(),
+            version: None,
+            data: dir.join("data"),
+        };
+        let plugin = dir.join("data/rustcordia/plugins/mock-text.wasm");
+        home.seed_plugins(&discord).unwrap();
+        assert_eq!(fs::read(&plugin).unwrap(), b"plugin");
+        fs::remove_file(&plugin).unwrap();
+        home.seed_plugins(&discord).unwrap();
+        assert!(!plugin.exists(), "a removed plugin came back");
+
+        fs::write(plugin_home(&discord).join("launcher.conf"), "auto_update=false\nchannel=stable\n").unwrap();
+        assert_eq!(conf(&discord, "auto_update").as_deref(), Some("false"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn remembers_settings_and_survives_broken_ones() {
+        let dir = scratch("settings");
+        let home = Home { local: dir.clone(), dir: dir.clone() };
+        let settings = Settings { discord: Some("x".into()), skip_window: true };
+        home.save(&settings).unwrap();
+        assert_eq!(home.settings(), settings);
+        fs::write(dir.join("settings.json"), b"{oops").unwrap();
+        assert_eq!(home.settings(), Settings::default());
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

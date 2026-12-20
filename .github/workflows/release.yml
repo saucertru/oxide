@@ -14,18 +14,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup update stable && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --release --locked -p phoenix-inject
+      - run: cargo test --release --locked --manifest-path launcher/Cargo.toml
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-      - run: cargo build --release --locked -p phoenix-loader -p phoenix-inject
+      - run: cargo build --release --locked -p phoenix-loader
         env:
           RUSTFLAGS: -C target-feature=+crt-static
+      - run: cargo build --release --locked --manifest-path launcher/Cargo.toml
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - run: mkdir built && cp target/release/phoenix.dll launcher/target/release/rustcordia.exe built
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
-          path: |
-            target/release/phoenix.dll
-            target/release/phoenix-inject.exe
+          path: built
   release:
     needs: windows
     runs-on: ubuntu-latest
@@ -38,7 +40,7 @@ jobs:
           path: built
       - run: |
           cargo run --release --locked -p plugin-pack -- $(dirname plugins/*/Cargo.toml) --out built/plugins > built/plugins.jsonl
-          python3 scripts/release.py built/phoenix.dll built/phoenix-inject.exe built/plugins built/plugins.jsonl dist
+          python3 scripts/release.py built/phoenix.dll built/rustcordia.exe built/plugins built/plugins.jsonl dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rustcordia

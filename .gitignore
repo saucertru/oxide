@@ -117,3 +117,13 @@
 !web/plugins/platform-indicators/
 !web/plugins/platform-indicators/*.svg
 !web/plugins/platform-indicators/*.png
+
+!launcher/
+!launcher/.gitignore
+!launcher/Cargo.toml
+!launcher/Cargo.lock
+!launcher/build.rs
+!launcher/src/
+!launcher/src/*.rs
+!launcher/assets/
+!launcher/assets/*
