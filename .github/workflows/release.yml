@@ -25,6 +25,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+crt-static
       - run: mkdir built && cp target/release/phoenix.dll launcher/target/release/rustcordia.exe built
+        shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -39,6 +40,8 @@ jobs:
         with:
           name: windows
           path: built
+      - run: rustup toolchain install
+        working-directory: plugins
       - run: |
           cargo run --release --locked -p plugin-pack -- $(dirname plugins/*/Cargo.toml) --out built/plugins > built/plugins.jsonl
           python3 scripts/release.py built/phoenix.dll built/rustcordia.exe built/plugins built/plugins.jsonl dist
