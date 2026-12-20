@@ -1,0 +1,14 @@
+# Rustcordia's own engine: runs plugins and, later, hooks Discord. Written for Rustcordia, sharing
+# no code with Sunbird. It speaks Sunbird's plugin interface (`wit/` at the top of the repo) so
+# Sunbird's plugins run on it unchanged.
+[workspace]
+members = ["host"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

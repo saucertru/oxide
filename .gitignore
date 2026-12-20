@@ -128,3 +128,12 @@
 !launcher/src/*.rs
 !launcher/assets/
 !launcher/assets/*
+
+!engine/
+!engine/Cargo.toml
+!engine/Cargo.lock
+!engine/*/
+!engine/*/Cargo.toml
+!engine/*/src/
+!engine/*/src/**/
+!engine/*/src/**/*.rs

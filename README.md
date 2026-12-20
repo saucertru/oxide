@@ -12,7 +12,8 @@ Quit Discord, then run `RustcordiaSetup.exe` from [Releases](../../releases/late
 ## Where things are
 
 - `launcher/`: the window that finds, updates and starts Discord. Our own code.
-- `crates/`: the mod itself, from Sunbird, being replaced over time.
+- `engine/`: our own replacement for the mod, being built. It runs Sunbird's plugins.
+- `crates/`: the mod in use today, from Sunbird, until `engine/` replaces it.
 - `plugins/`: `mock-text` is ours, the rest are Sunbird's.
 
 ## Make a plugin
