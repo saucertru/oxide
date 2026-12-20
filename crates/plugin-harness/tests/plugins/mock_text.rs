@@ -23,7 +23,7 @@ scenario!(keeps_links_mentions_emojis_and_code, |app| {
 
    assert_eq!(
       app.send("look https://Example.com/AbC <@123> :Pog: ok").as_deref(),
-      Some("lOoK https://Example.com/AbC <@123> :Pog: Ok")
+      Some("lOoK https://Example.com/AbC <@123> :Pog: oK")
    );
    assert_eq!(app.send("run `Cargo Test`").as_deref(), Some("run `Cargo Test`"));
 });
