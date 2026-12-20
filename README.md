@@ -37,11 +37,11 @@ GitHub builds it and publishes the release, and installed copies update on their
 ## Pull in Sunbird's fixes
 
 ```sh
-git fetch upstream && git merge upstream/main
-python3 scripts/rebrand.py
+./scripts/merge-sunbird.sh
 ```
 
-Discord updates often break mods, so do this when something stops working. Check that the merge
-didn't bring back a `sunbird.tools` address or the access gate code.
+Discord's early builds expire after two weeks, and new ones often break mods, so do this when Sunbird
+supports a new Discord, then make a release. The script stops if the merge undid something that makes
+this Rustcordia. `web/discord.json` holds the Discord build each release is made for.
 
 EUPL-1.2. See [NOTICE.md](NOTICE.md).

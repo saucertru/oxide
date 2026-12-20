@@ -330,6 +330,61 @@ mod tests {
         }
     }
 
+    /// Made by scripts/make-test-package.py: a program in `files/`, and a note
+    /// outside it that must not be unpacked.
+    const PACKAGE: &[u8] = include_bytes!("../assets/test-package.br");
+
+    fn home(name: &str) -> Home {
+        let local = std::env::temp_dir().join(format!("rustcordia-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&local);
+        fs::create_dir_all(&local).unwrap();
+        Home { dir: local.join("Rustcordia"), local }
+    }
+
+    #[test]
+    fn unpacks_discord_and_replaces_the_old_one() {
+        let home = home("package");
+        let root = discord::standalone(&home.local);
+        fs::create_dir_all(root.join("app")).unwrap();
+        fs::write(root.join("app/old.txt"), b"old").unwrap();
+        let new = root.join("installing/app");
+
+        unpack(PACKAGE, &new, &AtomicBool::new(false)).unwrap();
+        assert!(!new.join("note.txt").exists());
+        replace_app(&root, &new).unwrap();
+
+        let found = discord::at(&home.local, &root).expect("Discord is there");
+        assert_eq!(fs::read(&found.exe).unwrap(), b"MZ new");
+        assert!(root.join("app/locales/en.txt").is_file());
+        assert!(!root.join("app/old.txt").exists() && !root.join("app.old").exists());
+
+        // Something else never takes Discord's place.
+        fs::create_dir_all(root.join("wrong")).unwrap();
+        assert!(replace_app(&root, &root.join("wrong")).is_err());
+        assert!(discord::at(&home.local, &root).is_some());
+        assert!(unpack(PACKAGE, &new, &AtomicBool::new(true)).is_err(), "cancel is ignored");
+        let _ = fs::remove_dir_all(&home.local);
+    }
+
+    #[test]
+    fn puts_in_the_discord_the_mod_downloaded() {
+        let home = home("staged");
+        let root = discord::standalone(&home.local);
+        unpack(PACKAGE, &root.join("app"), &AtomicBool::new(false)).unwrap();
+        let mut discord = discord::at(&home.local, &root).unwrap();
+        discord.version = Version::parse("2.0.101321");
+        let staged = home.dir.join("discord");
+        for version in ["2.0.102000", "2.0.103000.partial", "2.0.99999"] {
+            unpack(PACKAGE, &staged.join(version), &AtomicBool::new(false)).unwrap();
+            fs::write(staged.join(version).join("which.txt"), version).unwrap();
+        }
+
+        assert!(finish_discord_update(&home, &discord).unwrap());
+        assert_eq!(fs::read_to_string(root.join("app/which.txt")).unwrap(), "2.0.102000");
+        assert!(!finish_discord_update(&home, &discord).unwrap(), "it went in twice");
+        let _ = fs::remove_dir_all(&home.local);
+    }
+
     #[test]
     fn stops_on_a_short_or_long_download() {
         let run = |size| copy(&mut &b"12345"[..], &mut Vec::new(), Some(size), &|_| {}, &AtomicBool::new(false));

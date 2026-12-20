@@ -16,7 +16,7 @@ use eframe::egui::{
 
 use crate::{
     Result,
-    discord::{self, Discord},
+    discord::{self, Discord, Version},
     home::{self, Home, Settings},
     launch::{self, Open, Start},
     net::{self, Package, Update},
@@ -191,6 +191,8 @@ impl Window {
             if discord::at(&home.local, &standalone).is_some_and(|discord| !win::running(&discord.app).is_empty()) {
                 return Err("Quit Discord first, then try again.".into());
             }
+            // The mod first, since a new Discord needs the mod made for it.
+            let _ = net::update(home, false, &|_| {});
             let root = net::install_discord(home, &package, progress, &launch::STOP)?;
             lock(shared).pick = discord::at(&home.local, &root);
             Ok(format!("Discord {} is ready. Press Start Discord.", package.version))
@@ -317,8 +319,14 @@ impl Window {
             self.pick(discord);
         }
         let works = self.discords.iter().any(|discord| self.supported(discord) == Some(true));
-        if let Some(package) = self.package.clone().filter(|_| !works) {
-            let why = if self.discords.is_empty() {
+        // Discord's early builds stop working after two weeks, so a newer
+        // supported one is worth getting even while the old one still runs.
+        let newest = self.package.as_ref().and_then(|package| Version::parse(&package.version));
+        let current = self.discords.iter().any(|discord| self.supported(discord) == Some(true) && discord.version == newest);
+        if let Some(package) = self.package.clone().filter(|_| !current) {
+            let why = if works {
+                "A newer supported Discord is out. Old ones expire, so get it soon."
+            } else if self.discords.is_empty() {
                 "Rustcordia needs Discord's new app, and an account with access to it."
             } else {
                 "The mod may not load on the versions you have."
@@ -330,7 +338,7 @@ impl Window {
             }
         }
         if works && self.picked.as_ref().is_some_and(|discord| self.supported(discord) == Some(false)) {
-            ui.label(RichText::new("The mod may not load on this version. One marked Supported is safer.").size(14.0).color(POLLEN));
+            ui.label(RichText::new("The mod may not load on this version. Pick a Supported one.").size(14.0).color(POLLEN));
         }
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             let mut skip = self.settings.skip_window;
