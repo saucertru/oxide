@@ -4,9 +4,10 @@
     python3 scripts/release.py <loader dll> <launcher exe> <plugins dir> <plugins.jsonl> <out dir>
 
 `plugins.jsonl` is what `plugin-pack` prints. <out dir> gets the files the launcher and the in-app
-updater download, all flat, and Rustcordia-windows.zip for people to install from.
+updater download, all flat, plus RustcordiaSetup.exe (needs `makensis`) and
+Rustcordia-windows.zip for people to install from.
 """
-import hashlib, json, pathlib, re, shutil, sys, zipfile, zlib
+import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile, zipfile, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DLL, EXE = "phoenix-windows-x86_64.dll", "rustcordia-windows-x86_64.exe"
@@ -22,7 +23,7 @@ README = """RUSTCORDIA FOR WINDOWS
    have one, the window can get it for you.
 6. In Discord, open User Settings and look for "Rustcordia Settings".
 
-More plugins are in the more-plugins folder. Install one in Discord with
+For more plugins, press More plugins in the window. Install one in Discord with
 Rustcordia Settings > Plugins > install from a file.
 
 Client mods are against Discord's Terms of Service. Try it on an alt first.
@@ -86,6 +87,11 @@ def main(dll, exe, plugins, listed, out):
         for name in sorted(crcs):
             folder = "plugins/" if name in STARTER else "more-plugins/"
             z.write(out / f"{name}.wasm", top + folder + f"{name}.wasm")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        zipfile.ZipFile(out / "Rustcordia-windows.zip").extractall(tmp)
+        subprocess.run(["makensis", "-V2", f"-DFILES={tmp}/Rustcordia", f"-DOUT={(out / 'RustcordiaSetup.exe').resolve()}",
+                        str(ROOT / "launcher/setup.nsi")], check=True)
     print(f"Rustcordia {found[1].decode()} with {len(index)} plugins in {out}")
 
 

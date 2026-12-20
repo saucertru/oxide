@@ -268,7 +268,7 @@ impl Window {
         flower(&painter, pos2(rect.left() + 70.0, rect.top() + 92.0), 128.0, -0.25);
         painter.text(pos2(rect.left() + 26.0, rect.top() + 284.0), Align2::LEFT_CENTER, "Rustcordia", title(34.0), CREAM);
         painter.text(pos2(rect.left() + 27.0, rect.top() + 314.0), Align2::LEFT_CENTER, "Plugins for Discord Phoenix", FontId::proportional(14.0), MIST);
-        let links = Rect::from_min_max(pos2(rect.left() + 20.0, rect.bottom() - 138.0), pos2(rect.right() - 20.0, rect.bottom() - 16.0));
+        let links = Rect::from_min_max(pos2(rect.left() + 20.0, rect.bottom() - 170.0), pos2(rect.right() - 20.0, rect.bottom() - 16.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(links), |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             let idle = self.shared().job.is_none();
@@ -278,6 +278,10 @@ impl Window {
                 let folder = home::plugin_home(discord).join("plugins");
                 let _ = std::fs::create_dir_all(&folder);
                 win::open(&folder);
+            }
+            let more = self.home.more_plugins();
+            if quiet_button(ui, "More plugins", more.is_dir()).on_hover_text("Install these in Discord, from a file").clicked() {
+                win::open(&more);
             }
             if quiet_button(ui, "Check for updates", idle).clicked() {
                 self.check(&ui.ctx().clone());
@@ -390,7 +394,7 @@ impl Window {
                     self.confirm_uninstall = false;
                     match launch::uninstall(&self.home, self.picked.as_ref()) {
                         Ok(()) => {
-                            win::alert(&format!("Rustcordia is uninstalled. You can delete this folder now:\n{}", self.home.dir.display()));
+                            win::inform("Rustcordia is uninstalled. Discord itself wasn't changed.");
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                         Err(err) => self.shared().news = Some((err.to_string(), false)),

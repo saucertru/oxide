@@ -98,7 +98,7 @@ pub fn quietly(home: &Home, discord: &Discord, start: &Start) -> Result<()> {
     go(home, discord, start)
 }
 
-/// Removes everything except the launcher that is running.
+/// Removes everything of ours. Discord and its data stay.
 pub fn uninstall(home: &Home, discord: Option<&Discord>) -> Result<()> {
     let exe = discord.map(|discord| discord.exe.as_path());
     if discord.is_some_and(|discord| win::running(&discord.app).iter().any(|&pid| win::has_module(pid, &home.dll()))) {
@@ -107,10 +107,15 @@ pub fn uninstall(home: &Home, discord: Option<&Discord>) -> Result<()> {
     win::release_discord(&home.exe(), exe);
     win::release_registry(&home.exe(), exe);
     win::remove_shortcuts();
+    // A running program can't be deleted but can be moved, so it waits for
+    // Windows to clear the temporary folder instead of holding ours open.
+    let aside = std::env::temp_dir().join(format!("rustcordia-removed-{}.exe", std::process::id()));
+    let _ = std::fs::rename(home.exe(), aside);
     for entry in std::fs::read_dir(&home.dir)?.flatten() {
         let path = entry.path();
         let _ = if path.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
     }
+    let _ = std::fs::remove_dir(&home.dir);
     Ok(())
 }
 

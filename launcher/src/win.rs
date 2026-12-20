@@ -13,6 +13,8 @@ mod stub {
 
     pub fn file_version(_: &Path) -> Option<String> { None }
     pub fn alert(text: &str) { eprintln!("{text}"); }
+    pub fn inform(text: &str) { println!("{text}"); }
+    pub fn register(_: &Path) -> Result<()> { Ok(()) }
     pub fn ask(_: &str) -> bool { false }
     pub fn running(_: &Path) -> Vec<u32> { Vec::new() }
     pub fn has_module(_: u32, _: &Path) -> bool { false }
@@ -108,6 +110,10 @@ mod real {
 
     pub fn alert(text: &str) {
         message(text, MB_OK | MB_ICONWARNING);
+    }
+
+    pub fn inform(text: &str) {
+        message(text, MB_OK | MB_ICONINFORMATION);
     }
 
     pub fn ask(text: &str) -> bool {
@@ -365,9 +371,28 @@ mod real {
         Ok(())
     }
 
+    const INSTALLED: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Rustcordia";
+
+    /// Lists Rustcordia among Windows' installed apps.
+    pub fn register(launcher: &Path) -> Result<()> {
+        let (entry, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(INSTALLED)?;
+        let exe = launcher.display().to_string();
+        entry.set_value("DisplayName", &"Rustcordia")?;
+        entry.set_value("DisplayIcon", &exe)?;
+        entry.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;
+        entry.set_value("Publisher", &"saucertru")?;
+        entry.set_value("URLInfoAbout", &"https://github.com/saucertru/rustcordia")?;
+        entry.set_value("InstallLocation", &launcher.parent().unwrap_or(launcher).display().to_string())?;
+        entry.set_value("UninstallString", &format!("\"{exe}\" --uninstall"))?;
+        entry.set_value("NoModify", &1_u32)?;
+        entry.set_value("NoRepair", &1_u32)?;
+        Ok(())
+    }
+
     /// Uninstalling: nothing in the registry may name `launcher` afterwards.
     pub fn release_registry(launcher: &Path, discord: Option<&Path>) {
         let user = RegKey::predef(HKEY_CURRENT_USER);
+        let _ = user.delete_subkey_all(INSTALLED);
         let mine = launcher.to_string_lossy().to_lowercase();
         if let Ok(run) = user.open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", KEY_READ | KEY_WRITE) {
             let names: Vec<String> = run

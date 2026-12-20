@@ -85,7 +85,21 @@ impl Home {
                 fs::copy(entry.path(), seeds.join(entry.file_name()))?;
             }
         }
+        // Not installed, only kept at hand for installing from a file.
+        if let Ok(entries) = fs::read_dir(from.join("more-plugins")) {
+            fs::create_dir_all(self.more_plugins())?;
+            for entry in entries.flatten().filter(|entry| is_plugin(&entry.path())) {
+                fs::copy(entry.path(), self.more_plugins().join(entry.file_name()))?;
+            }
+        }
+        for text in ["README.txt", "LICENSE.txt"] {
+            let _ = fs::copy(from.join(text), self.dir.join(text));
+        }
         Ok(true)
+    }
+
+    pub fn more_plugins(&self) -> PathBuf {
+        self.dir.join("more-plugins")
     }
 
     pub fn put_mod(&self, dll: &[u8], version: &str) -> Result<()> {

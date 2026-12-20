@@ -7,8 +7,7 @@ settings. Windows only for now. Based on [Sunbird](https://github.com/sunbird-to
 
 ## Install
 
-Get `Rustcordia-windows.zip` from [Releases](../../releases/latest), extract it, quit Discord and
-run `rustcordia.exe`. You need access to Phoenix on your account; Rustcordia doesn't unlock it.
+Quit Discord, then run `RustcordiaSetup.exe` from [Releases](../../releases/latest). You need access to Phoenix on your account; Rustcordia doesn't unlock it.
 
 ## Where things are
 

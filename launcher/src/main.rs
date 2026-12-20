@@ -7,6 +7,7 @@
 //! - `--no-runtime` starts Discord without the mod.
 //! - `--discord <folder>` picks the Discord to start.
 //! - `--wait-pid <id>` waits for that process to close first.
+//! - `--install` installs from the folder it is in, for the setup program.
 //! - `--uninstall` removes Rustcordia.
 //! - Everything else, or everything after `--`, goes to Discord, and starts it
 //!   without the window.
@@ -26,6 +27,7 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + S
 struct Args {
     window: bool,
     no_mod: bool,
+    install: bool,
     uninstall: bool,
     discord: Option<PathBuf>,
     wait: Option<u32>,
@@ -41,6 +43,7 @@ impl Args {
             match arg.to_str() {
                 Some("--window") => parsed.window = true,
                 Some("--no-runtime") => parsed.no_mod = true,
+                Some("--install") => parsed.install = true,
                 Some("--uninstall") => parsed.uninstall = true,
                 Some("--discord") => parsed.discord = args.next().map(PathBuf::from),
                 Some("--wait-pid") => {
@@ -63,6 +66,8 @@ impl Args {
 fn main() {
     if let Err(err) = run() {
         win::alert(&err.to_string());
+        // The setup program looks at this.
+        std::process::exit(1);
     }
 }
 
@@ -76,15 +81,19 @@ fn run() -> Result<()> {
     if args.uninstall {
         if win::ask("Uninstall Rustcordia? Discord itself stays, and so do your plugin settings.") {
             launch::uninstall(&home, launch::choose(&home, &settings, args.discord.as_ref()).as_ref())?;
-            win::alert(&format!("Rustcordia is uninstalled. You can delete this folder now:\n{}", home.dir.display()));
+            win::inform("Rustcordia is uninstalled. Discord itself wasn't changed.");
         }
         return Ok(());
     }
     let fresh = home.install_from(&std::env::current_exe()?)?;
     if fresh {
         win::add_shortcuts(&home.exe())?;
+        win::register(&home.exe())?;
         // Earlier versions took over Discord's own shortcuts. This one doesn't.
         win::release_discord(&home.exe(), launch::choose(&home, &settings, None).map(|discord| discord.exe).as_deref());
+    }
+    if args.install {
+        return Ok(());
     }
     let discord = launch::choose(&home, &settings, args.discord.as_ref());
     if let (Some(_), Some(discord)) = (&args.discord, &discord) {

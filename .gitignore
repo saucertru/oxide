@@ -123,6 +123,7 @@
 !launcher/Cargo.toml
 !launcher/Cargo.lock
 !launcher/build.rs
+!launcher/setup.nsi
 !launcher/src/
 !launcher/src/*.rs
 !launcher/assets/
