@@ -16,6 +16,7 @@ mod discord;
 mod home;
 mod launch;
 mod net;
+mod setup;
 mod ui;
 mod win;
 
@@ -77,6 +78,14 @@ fn run() -> Result<()> {
         win::wait_for(pid, Duration::from_secs(20));
     }
     let home = home::Home::locate()?;
+    let me = std::env::current_exe()?;
+    if setup::packed(&me).is_some() {
+        // RustcordiaSetup.exe. `--install` or `/S` installs without the window.
+        if args.install || std::env::args_os().any(|arg| arg == "/S") {
+            return setup::install(&home, &me, &|_| {});
+        }
+        return ui::setup::show(home, me);
+    }
     let mut settings = home.settings();
     if args.uninstall {
         if win::ask("Uninstall Rustcordia? Discord itself stays, and so do your plugin settings.") {
@@ -85,7 +94,7 @@ fn run() -> Result<()> {
         }
         return Ok(());
     }
-    let fresh = home.install_from(&std::env::current_exe()?)?;
+    let fresh = home.install_from(&me)?;
     if fresh {
         win::add_shortcuts(&home.exe())?;
         win::register(&home.exe())?;

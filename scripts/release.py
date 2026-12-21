@@ -4,10 +4,12 @@
     python3 scripts/release.py <loader dll> <launcher exe> <plugins dir> <plugins.jsonl> <out dir>
 
 `plugins.jsonl` is what `plugin-pack` prints. <out dir> gets the files the launcher and the in-app
-updater download, all flat, plus RustcordiaSetup.exe (needs `makensis`) and
+updater download, all flat, plus RustcordiaSetup.exe (needs `pip install brotli`) and
 Rustcordia-windows.zip for people to install from.
 """
-import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile, zipfile, zlib
+import hashlib, io, json, pathlib, re, shutil, struct, sys, tarfile, zipfile, zlib
+
+import brotli
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DLL, EXE = "phoenix-windows-x86_64.dll", "rustcordia-windows-x86_64.exe"
@@ -88,10 +90,19 @@ def main(dll, exe, plugins, listed, out):
             folder = "plugins/" if name in STARTER else "more-plugins/"
             z.write(out / f"{name}.wasm", top + folder + f"{name}.wasm")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        zipfile.ZipFile(out / "Rustcordia-windows.zip").extractall(tmp)
-        subprocess.run(["makensis", "-V2", f"-DFILES={tmp}/Rustcordia", f"-DOUT={(out / 'RustcordiaSetup.exe').resolve()}",
-                        str(ROOT / "launcher/setup.nsi")], check=True)
+    # RustcordiaSetup.exe: the launcher with the download folder packed onto its end (launcher/src/setup.rs).
+    packed = io.BytesIO()
+    with zipfile.ZipFile(out / "Rustcordia-windows.zip") as z, tarfile.open(fileobj=packed, mode="w") as tar:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            data = z.read(info)
+            entry = tarfile.TarInfo(info.filename.split("/", 1)[1])
+            entry.size = len(data)
+            tar.addfile(entry, io.BytesIO(data))
+    packed = brotli.compress(packed.getvalue(), quality=11, lgwin=24)
+    (out / "RustcordiaSetup.exe").write_bytes((out / EXE).read_bytes() + packed + struct.pack("<Q", len(packed)) + b"RCSETUP1")
+
     print(f"Rustcordia {found[1].decode()} with {len(index)} plugins in {out}")
 
 

@@ -33,6 +33,8 @@ const POLLEN: Color32 = Color32::from_rgb(0xFF, 0xD2, 0x7A);
 const CREAM: Color32 = Color32::from_rgb(0xF7, 0xEE, 0xE0);
 const MIST: Color32 = Color32::from_rgb(0xA3, 0xBD, 0xB3);
 
+pub mod setup;
+
 const SIZE: Vec2 = vec2(760.0, 500.0);
 const SIDE: f32 = 250.0;
 
@@ -419,7 +421,7 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
     shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// A cordia flower: five wide, notched petals around a pale throat.
+/// The Bloom logo: five wide, notched petals around a pale throat.
 fn flower(painter: &egui::Painter, at: Pos2, size: f32, turn: f32) {
     for petal in 0..5 {
         let angle = turn + petal as f32 * TAU / 5.0;
@@ -441,9 +443,6 @@ fn flower(painter: &egui::Painter, at: Pos2, size: f32, turn: f32) {
         }
         painter.add(Shape::mesh(mesh));
         painter.add(Shape::closed_line(edge, Stroke::new(size * 0.03, SHADE)));
-        for vein in [-0.12_f32, 0.0, 0.12] {
-            painter.line_segment([place(vein * 0.4, -0.28), place(vein * 1.5, -0.66)], Stroke::new(size * 0.012, SHADE.gamma_multiply(0.45)));
-        }
     }
     painter.circle(at, size * 0.17, POLLEN, Stroke::new(size * 0.03, SHADE));
 }
