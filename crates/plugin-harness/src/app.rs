@@ -704,6 +704,10 @@ pub enum Event {
    GuildDelete,
    ChannelCreate,
    ChannelRecipientRemove,
+   MessageAck,
+   SessionsReplace,
+   PresenceUpdate,
+   PresencesReplace,
 }
 
 impl Event {
@@ -720,6 +724,10 @@ impl Event {
          Self::GuildDelete => "GUILD_DELETE",
          Self::ChannelCreate => "CHANNEL_CREATE",
          Self::ChannelRecipientRemove => "CHANNEL_RECIPIENT_REMOVE",
+         Self::MessageAck => "MESSAGE_ACK",
+         Self::SessionsReplace => "SESSIONS_REPLACE",
+         Self::PresenceUpdate => "PRESENCE_UPDATE",
+         Self::PresencesReplace => "PRESENCES_REPLACE",
       }
    }
 }
@@ -1411,6 +1419,20 @@ impl App {
          .collect()
    }
 
+   /// Runs a frame the client is about to send, like `{"op":3,"d":{...}}`, through the
+   /// plugins' gateway send hooks: `None` when it goes out as it was, else what goes out,
+   /// `"drop"` for a dropped frame.
+   #[must_use]
+   pub fn gateway_out(&self, frame: &str) -> Option<String> {
+      let action = phoenix_runtime::gateway::observe_send(frame);
+      self.settle();
+      match action {
+         phoenix_runtime::gateway::SendAction::Pass => None,
+         phoenix_runtime::gateway::SendAction::Drop => Some("drop".to_owned()),
+         phoenix_runtime::gateway::SendAction::Replace(frame) => Some(frame),
+      }
+   }
+
    /// The title and text of each dialog the plugin opened with `choose`, oldest first.
    #[must_use]
    pub fn dialogs(&self) -> Vec<(Option<String>, Option<String>)> {
@@ -1862,6 +1884,11 @@ impl App {
       RECORDER.draw(message.id.parse().expect("message id"), message.json());
    }
 
+   /// Like `draw_message`, with the message given as Discord's JSON.
+   pub fn draw_json(&self, id: u64, json: &str) {
+      RECORDER.draw(id, json.to_owned());
+   }
+
    /// Makes a message visible to the plugin's next cache read.
    ///
    /// # Panics
@@ -2065,6 +2092,16 @@ impl App {
       self.session.receive(&frame).expect("the plugin settles");
       let taken = self.session.taken()?;
       Some(serde_json::from_str(&taken).expect("the plugin leaves a message"))
+   }
+
+   /// Delivers `json` as gateway event `event` and answers the payload as the plugins left it
+   /// for Discord, `None` when they dropped it.
+   #[must_use]
+   pub fn receive_raw(&self, event: Event, json: &str) -> Option<String> {
+      let frame = frame(event, json);
+      while self.session.taken().is_some() {}
+      self.session.receive(&frame).expect("the plugin settles");
+      self.session.taken()
    }
 
    /// Flush queued updates on another signed-in account that lacks the channel.

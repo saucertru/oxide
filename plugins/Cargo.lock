@@ -104,6 +104,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "copy-emoji-markdown"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "copy-file-contents"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "copy-user-urls"
 version = "1.0.0"
 dependencies = [
@@ -120,6 +134,13 @@ dependencies = [
 [[package]]
 name = "custom-idle"
 version = "0.1.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "custom-rpc"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -146,6 +167,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "dictionary"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "disable-call-idle"
 version = "0.2.0"
 dependencies = [
@@ -161,6 +189,13 @@ dependencies = [
 
 [[package]]
 name = "emoji-spam"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "emote-cloner"
 version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
@@ -294,6 +329,13 @@ dependencies = [
 [[package]]
 name = "horizontal-server-list"
 version = "0.1.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "i-love-spam"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -536,7 +578,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "one-ping-per-dm"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "pause-invites-forever"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "permissions-viewer"
 version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
@@ -545,6 +601,13 @@ dependencies = [
 [[package]]
 name = "pin-dms"
 version = "0.1.1"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "platform-indicators"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -607,6 +670,13 @@ dependencies = [
 
 [[package]]
 name = "relationship-notifier"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "reply-timestamp"
 version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
@@ -717,6 +787,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "show-connections"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "show-me-your-name"
 version = "0.2.0"
 dependencies = [
@@ -747,6 +824,13 @@ dependencies = [
 [[package]]
 name = "spoiler-mode"
 version = "1.4.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "spotify-share-commands"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
