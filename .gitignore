@@ -137,3 +137,6 @@
 !engine/*/src/
 !engine/*/src/**/
 !engine/*/src/**/*.rs
+
+!brand/
+!brand/*
