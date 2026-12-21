@@ -12,6 +12,7 @@
 !Cargo.toml
 !CONTRIBUTING.md
 !README.md
+!PLUGINS.md
 !UPSTREAM.md
 !NOTICE.md
 !LICENSE
@@ -127,6 +128,15 @@
 !launcher/src/*.rs
 !launcher/assets/
 !launcher/assets/*
+
+!core/
+!core/Cargo.toml
+!core/Cargo.lock
+!core/*/
+!core/*/Cargo.toml
+!core/*/src/
+!core/*/src/**/
+!core/*/src/**/*.rs
 
 !engine/
 !engine/Cargo.toml

@@ -11,6 +11,9 @@ use crate::{Result, discord::Discord};
 
 pub const EXE: &str = "rustcordia.exe";
 pub const DLL: &str = "phoenix.dll";
+/// Rustcordia's own loader, which Discord runs first and which loads [`DLL`].
+pub const CORE: &str = "rustcordia.dll";
+const CORE_BYTES: &[u8] = include_bytes!("../assets/rustcordia.dll");
 
 #[derive(Clone)]
 pub struct Home {
@@ -100,6 +103,17 @@ impl Home {
 
     pub fn more_plugins(&self) -> PathBuf {
         self.dir.join("more-plugins")
+    }
+
+    /// The DLL Discord loads first: our loader, brought up to date beside the mod.
+    /// Should it be missing and can't be written, the mod's DLL on its own.
+    pub fn entry(&self) -> PathBuf {
+        let core = self.dir.join(CORE);
+        if fs::read(&core).ok().as_deref() != Some(CORE_BYTES) {
+            // A Discord still running holds the old one; it is fine for now.
+            let _ = put(&core, CORE_BYTES);
+        }
+        if core.is_file() { core } else { self.dll() }
     }
 
     pub fn put_mod(&self, dll: &[u8], version: &str) -> Result<()> {

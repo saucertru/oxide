@@ -1,0 +1,13 @@
+# Rustcordia's own core, written without Sunbird's code. It replaces Sunbird's
+# pieces one at a time.
+[workspace]
+resolver = "3"
+members  = ["loader", "scan"]
+
+[workspace.package]
+edition = "2024"
+license = "EUPL-1.2"
+publish = false
+
+[profile.release]
+debug = 1

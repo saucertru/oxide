@@ -59,7 +59,7 @@ pub fn go(home: &Home, discord: &Discord, start: &Start) -> Result<()> {
         return Err("The mod isn't installed. Download Rustcordia again and run it from its folder.".into());
     }
     home.seed_plugins(&discord)?;
-    win::start(&discord.exe, Some(&home.dll()), &start.args, &home.exe())?;
+    win::start(&discord.exe, Some(&home.entry()), &start.args, &home.exe())?;
     Ok(())
 }
 
