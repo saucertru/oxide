@@ -108,6 +108,8 @@ struct State {
    replies:  Vec<ScriptedReply>,
    requests: Vec<Api>,
    toasts:   Vec<String>,
+   /// Each `choose` dialog's title and text, oldest first.
+   dialogs:  Vec<(Option<String>, Option<String>)>,
    /// The links the plugins opened in the browser.
    opened:   Vec<String>,
    copied:   Vec<String>,
@@ -268,6 +270,7 @@ impl Recorder {
             replies:  Vec::new(),
             requests: Vec::new(),
             toasts:   Vec::new(),
+            dialogs:  Vec::new(),
             opened:   Vec::new(),
             copied:   Vec::new(),
             composed: Vec::new(),
@@ -478,6 +481,10 @@ impl Recorder {
 
    pub fn toasts(&self) -> Vec<String> {
       self.with(|state| state.toasts.clone())
+   }
+
+   pub fn dialogs(&self) -> Vec<(Option<String>, Option<String>)> {
+      self.with(|state| state.dialogs.clone())
    }
 
    fn keep(&self, what: String) {
@@ -1066,7 +1073,10 @@ impl Platform for Recorder {
       options: &[ChoiceSpec],
    ) -> Result<Option<u32>, UiRefusal> {
       record(format!("choose {title:?} {message:?} {options:?}"));
-      Ok(self.with(|state| state.picks.pop_front()))
+      Ok(self.with(|state| {
+         state.dialogs.push((title.map(str::to_owned), message.map(str::to_owned)));
+         state.picks.pop_front()
+      }))
    }
 
    fn page_control(&self, control: PageControl) -> Result<(), UiRefusal> {

@@ -214,6 +214,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "friend-invites"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "friends-since"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "game-activity-toggle"
 version = "1.2.0"
 dependencies = [
@@ -396,8 +410,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "more-commands"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "more-kaomoji"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "more-quick-reactions"
 version = "0.1.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "mutual-group-dms"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -487,8 +522,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "normalize-message-links"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "notification-volume"
 version = "0.1.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "pause-invites-forever"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -647,6 +696,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "server-info"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "server-list-indicators"
 version = "1.1.0"
 dependencies = [
@@ -785,6 +841,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "unindent"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "unsuppress-embeds"
 version = "1.0.0"
 dependencies = [
@@ -808,6 +871,13 @@ dependencies = [
 [[package]]
 name = "view-raw"
 version = "1.2.3"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "voice-download"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -852,6 +922,13 @@ dependencies = [
  "hashbrown",
  "indexmap",
  "semver",
+]
+
+[[package]]
+name = "wikisearch"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
 ]
 
 [[package]]

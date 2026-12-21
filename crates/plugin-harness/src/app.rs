@@ -1174,6 +1174,7 @@ impl Message {
          Some("jpg" | "jpeg") => "image/jpeg",
          Some("gif") => "image/gif",
          Some("mp4") => "video/mp4",
+         Some("ogg") => "audio/ogg",
          _ => "application/octet-stream",
       };
       self.files.push(File {
@@ -1401,6 +1402,22 @@ impl App {
 
    /// Every row the plugin added to the menu on a channel, in the order it
    /// added them. Empty on a client with no such menu.
+   #[must_use]
+   pub fn server_actions(&self) -> Vec<ServerAction<'_>> {
+      RECORDER
+         .actions(MenuTarget::Guild)
+         .into_iter()
+         .map(|(id, label)| ServerAction { app: self, id, label })
+         .collect()
+   }
+
+   /// The title and text of each dialog the plugin opened with `choose`, oldest first.
+   #[must_use]
+   pub fn dialogs(&self) -> Vec<(Option<String>, Option<String>)> {
+      RECORDER.dialogs()
+   }
+
+   /// Every row the plugin added to the menu on a channel.
    #[must_use]
    pub fn channel_actions(&self) -> Vec<ChannelAction<'_>> {
       RECORDER
@@ -2591,6 +2608,33 @@ impl UserAction<'_> {
    /// Presses submenu `row` in this action's menu on `user` and waits.
    pub fn press_row(&self, row: u32, user: User) {
       phoenix_runtime::wasm_menu_press(self.id, Some(row), MenuTarget::User, user.0);
+      self.app.settle();
+   }
+}
+
+/// A row a plugin added to the menu on a server.
+pub struct ServerAction<'app> {
+   app:   &'app App,
+   id:    u64,
+   label: String,
+}
+
+impl ServerAction<'_> {
+   #[must_use]
+   pub fn label(&self) -> &str {
+      &self.label
+   }
+
+   /// Whether the row shows in the menu on `server`.
+   #[must_use]
+   pub fn shown_on(&self, server: Server) -> bool {
+      phoenix_runtime::wasm_menu_asked(self.id, MenuTarget::Guild, server.0)
+         .expect("the plugin answers whether its row shows")
+   }
+
+   /// Presses the row in the menu on `server` and waits for the plugin to finish.
+   pub fn press(&self, server: Server) {
+      phoenix_runtime::wasm_menu_press(self.id, None, MenuTarget::Guild, server.0);
       self.app.settle();
    }
 }

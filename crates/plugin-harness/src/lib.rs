@@ -24,6 +24,7 @@ pub use app::{
    Change,
    Channel,
    ChannelAction,
+   ServerAction,
    Draft,
    Event,
    Message,
