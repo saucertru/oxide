@@ -698,6 +698,12 @@ pub enum Event {
    MessageCreate,
    MessageUpdate,
    MessageDelete,
+   RelationshipAdd,
+   RelationshipRemove,
+   GuildCreate,
+   GuildDelete,
+   ChannelCreate,
+   ChannelRecipientRemove,
 }
 
 impl Event {
@@ -708,6 +714,12 @@ impl Event {
          Self::MessageCreate => "MESSAGE_CREATE",
          Self::MessageUpdate => "MESSAGE_UPDATE",
          Self::MessageDelete => "MESSAGE_DELETE",
+         Self::RelationshipAdd => "RELATIONSHIP_ADD",
+         Self::RelationshipRemove => "RELATIONSHIP_REMOVE",
+         Self::GuildCreate => "GUILD_CREATE",
+         Self::GuildDelete => "GUILD_DELETE",
+         Self::ChannelCreate => "CHANNEL_CREATE",
+         Self::ChannelRecipientRemove => "CHANNEL_RECIPIENT_REMOVE",
       }
    }
 }
@@ -1506,6 +1518,15 @@ impl App {
       let channel = RECORDER.discord(|discord| discord.open()).unwrap_or(1);
       let url = format!("https://discord.com/api/v9/channels/{channel}/{endpoint}");
       self.observed(&url, body)
+   }
+
+   /// The client's own `DELETE` of `path` under the API, such as
+   /// `/users/@me/relationships/5`. False when the plugin kept it from Discord.
+   pub fn deletes(&self, path: &str) -> bool {
+      let url = format!("https://discord.com/api/v9{path}");
+      let action = discord::observe_request("DELETE", &url, &[], &[]).now_or_pass();
+      self.session.wait().expect("the plugin settles");
+      !matches!(action, RequestAction::Drop | RequestAction::Respond { .. })
    }
 
    fn observed(&self, url: &str, body: Vec<u8>) -> Option<Vec<u8>> {
