@@ -37,10 +37,10 @@ that is quarter 2, and Sunbird's engine does the work until then.
 
 ## Quarter 2: the engine inside Discord (about 45,000 lines)
 
-- [ ] Engine loaded by `oxide.dll`, beside Sunbird's at first
+- [x] Engine loaded by `oxide.dll`, beside Sunbird's at first
 - [ ] Discord's own names for its endpoints, for plugins that watch requests
-- [ ] Handing each plugin over from Sunbird's engine to ours
-- [ ] Changing gateway events, not only listening
+- [x] Handing each plugin over from Sunbird's engine to ours
+- [x] Changing gateway events, not only listening
 - [ ] Gateway messages Discord sends (status, activity)
 - [ ] Discord's web requests: seeing, changing and answering them
 - [ ] Making requests as the signed-in account
@@ -52,6 +52,11 @@ that is quarter 2, and Sunbird's engine does the work until then.
 - [ ] Updating Oxide from inside Discord; Discord's own updates
 - [ ] Recovering when a start goes wrong
 - [ ] Logs and error reports
+
+Groundwork done: Discord sends every web request through one function (RVA
+`0xa485c9e` in this build), which holds the method, path and body before
+sending. A Wine 11 test harness (`/home/claude/rc/nw`) with a pretend Discord
+server now renders the real client here, for checking later quarters.
 
 ## Quarter 3: what you see (about 50,000 lines)
 
