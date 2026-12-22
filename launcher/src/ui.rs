@@ -386,7 +386,7 @@ impl Window {
     fn questions(&mut self, ctx: &egui::Context) {
         if self.confirm.is_some() {
             let with = self.confirm.as_ref().is_some_and(|start| start.plugins);
-            let heading = if with { "Discord is open without the mod" } else { "Discord is open with the mod" };
+            let heading = if with { "Discord is open without this version of Oxide" } else { "Discord is open with Oxide" };
             match question(ctx, heading, "Restarting it ends any call you're in.", "Restart Discord") {
                 Some(true) => {
                     if let Some(start) = self.confirm.take() {
