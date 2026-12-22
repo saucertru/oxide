@@ -20,6 +20,8 @@ jobs:
       - run: cargo build --release --manifest-path core/Cargo.toml -p ox-loader
       - run: cp core/target/release/oxide.dll launcher/assets/oxide.dll
         shell: bash
+      # Our plugin engine. Its tests with real plugins need them built, so they only compile here.
+      - run: cargo test --release --locked --manifest-path engine/Cargo.toml
       - run: cargo test --release --locked --manifest-path launcher/Cargo.toml
         env:
           RUSTFLAGS: -C target-feature=+crt-static

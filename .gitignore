@@ -13,6 +13,7 @@
 !CONTRIBUTING.md
 !README.md
 !PLUGINS.md
+!REWRITE.md
 !UPSTREAM.md
 !NOTICE.md
 !LICENSE
@@ -149,6 +150,8 @@
 !engine/*/src/
 !engine/*/src/**/
 !engine/*/src/**/*.rs
+!engine/*/tests/
+!engine/*/tests/*.rs
 
 !brand/
 !brand/*
