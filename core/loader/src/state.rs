@@ -11,11 +11,11 @@ use ox_scan::{
    Image,
 };
 
-/// How many starts in a row may hear nothing before the hook stays off.
+/// How many starts in a row may end early before one goes without our hooks.
 const TRIES: u32 = 3;
 
-/// One line: the Discord build and our version, how many starts in a row heard
-/// nothing, and where the gateway is. Another build or version starts afresh.
+/// One line: the Discord build and our version, how many starts in a row ended
+/// early, and where the gateway is. Another build or version starts afresh.
 pub struct State {
    path:  Option<PathBuf>,
    key:   String,
@@ -48,18 +48,18 @@ impl State {
       self.place
    }
 
-   /// Whether to hook this time. Counts it as a start that heard nothing until
-   /// [`State::heard`].
+   /// Whether to hook this time. Counts it as a start that ended early until
+   /// [`State::steady`]. After too many, one start goes without, and the next
+   /// tries again: at worst, every other start works.
    pub fn may_try(&mut self) -> bool {
-      if self.tries >= TRIES {
-         return false;
-      }
-      self.tries += 1;
+      let may = self.tries < TRIES;
+      self.tries = if may { self.tries + 1 } else { TRIES - 1 };
       self.save();
-      true
+      may
    }
 
-   pub fn heard(&mut self) {
+   /// Discord has run well with our hooks for a while.
+   pub fn steady(&mut self) {
       self.tries = 0;
       self.save();
    }

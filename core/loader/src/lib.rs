@@ -86,6 +86,28 @@ fn log(line: &str) {
    let _ = writeln!(file, "{seconds} pid {pid}: {line}");
 }
 
+/// A log larger than this starts afresh, and the old one is kept once.
+const LONGEST_LOG: u64 = 1 << 20;
+
+fn tidy_logs() {
+   let Some(dir) = home().map(|home| home.join("logs")) else { return };
+   for name in ["core.log", "plugins.log"] {
+      let log = dir.join(name);
+      if std::fs::metadata(&log).is_ok_and(|log| log.len() > LONGEST_LOG) {
+         let _ = std::fs::rename(&log, log.with_extension("old.log"));
+      }
+   }
+}
+
+/// Notes where our own code failed. Not what it said, which could have something
+/// of a message in it. Only for this DLL: Discord's code has its own.
+fn note_failures() {
+   std::panic::set_hook(Box::new(|failure| {
+      let place = failure.location().map_or_else(|| "somewhere".into(), ToString::to_string);
+      log(&format!("a mistake of ours at {place}, in thread {:?}", std::thread::current().name().unwrap_or("Discord's")));
+   }));
+}
+
 /// Has this thread run `routine` once Windows is done loading this DLL, which on
 /// Discord's main thread is still before Discord's own code runs. They run in
 /// the order they were added.
@@ -143,7 +165,7 @@ fn hook_discord() {
    };
    log(&format!("Discord build {build}: gateway at {:#x}, found in {:.0?}", place.start, started.elapsed()));
    if !state.may_try() {
-      log("the gateway hook is off: Discord heard nothing through it 3 starts in a row");
+      log("the last 3 starts ended early, so this one goes without our hooks; the next one tries again");
       return;
    }
    if let Some(home) = home() {
@@ -160,6 +182,8 @@ fn hook_discord() {
 fn start(module: HMODULE) {
    let Some(me) = module_path(module) else { return };
    let exe = module_path(std::ptr::null_mut()).unwrap_or_default();
+   tidy_logs();
+   note_failures();
    log(&format!("oxide.dll {} started in {}", env!("CARGO_PKG_VERSION"), exe.display()));
    if !run_next(begin, 0) {
       log("couldn't queue our hooks");

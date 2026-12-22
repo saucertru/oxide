@@ -10,4 +10,4 @@ license = "EUPL-1.2"
 publish = false
 
 [profile.release]
-debug = 1
+strip = true

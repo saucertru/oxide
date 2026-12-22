@@ -4,7 +4,14 @@
 
 use std::{
    collections::HashSet,
-   sync::mpsc::sync_channel,
+   sync::mpsc::{
+      RecvTimeoutError,
+      sync_channel,
+   },
+   time::{
+      Duration,
+      Instant,
+   },
 };
 
 use ox_discord::{
@@ -22,16 +29,29 @@ use crate::{
 /// Messages waiting to be looked at. More than this at once are let go.
 const WAITING: usize = 512;
 
+/// How long Discord must run after the first message for a start to count as good.
+const STEADY: Duration = Duration::from_secs(20);
+
 /// Starts the thread that notes messages down, and answers what sees each one.
 pub fn start(mut state: State) -> Box<dyn Fn(&[u8]) -> Option<Vec<u8>> + Send + Sync> {
    let (send, receive) = sync_channel::<Vec<u8>>(WAITING);
    let started = std::thread::Builder::new().name("oxide-events".into()).spawn(move || {
       let mut seen = HashSet::new();
       let mut refused = false;
-      for message in receive {
-         if seen.is_empty() {
-            state.heard();
+      let (mut first, mut steady) = (None::<Instant>, false);
+      loop {
+         let message = match receive.recv_timeout(STEADY) {
+            Ok(message) => Some(message),
+            Err(RecvTimeoutError::Timeout) => None,
+            Err(RecvTimeoutError::Disconnected) => break,
+         };
+         if !steady && first.is_some_and(|first| first.elapsed() >= STEADY) {
+            steady = true;
+            state.steady();
+            log("this start went well");
          }
+         let Some(message) = message else { continue };
+         first.get_or_insert_with(Instant::now);
          if gateway::refused() && !refused {
             refused = true;
             log("gateway: Discord couldn't read a message of ours, so it only gets its own from here on");

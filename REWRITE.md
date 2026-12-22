@@ -50,13 +50,14 @@ that is quarter 2, and Sunbird's engine does the work until then.
 - [ ] Marking as read, relationship and unread counts
 - [ ] Installing, updating, turning on and removing plugins; plugin repositories
 - [ ] Updating Oxide from inside Discord; Discord's own updates
-- [ ] Recovering when a start goes wrong
-- [ ] Logs and error reports
+- [x] Recovering when a start goes wrong (our hooks; Sunbird's own safe mode stays until its code goes)
+- [x] Our own logs: sizes kept small, our mistakes noted without anyone's messages
 
-Groundwork done: Discord sends every web request through one function (RVA
-`0xa485c9e` in this build), which holds the method, path and body before
-sending. A Wine 11 test harness (`/home/claude/rc/nw`) with a pretend Discord
-server now renders the real client here, for checking later quarters.
+Checked so far in Discord itself, under Wine with a pretend server: the real
+`phoenix.dll` hands plugins over before sign-in finishes, and our engine takes
+them over on a live connection. Not checked there yet: a plugin going back when it
+stops on our side, turning one off or changing its settings while it is ours, and
+anything past Discord's own access screen, which Oxide leaves alone.
 
 ## Quarter 3: what you see (about 50,000 lines)
 
