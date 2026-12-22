@@ -3,7 +3,7 @@
 Plugins and themes for Discord Phoenix, Discord's new Rust app, in their own section of Discord's
 settings. Windows only for now. Based on [Sunbird](https://github.com/sunbird-tools/sunbird).
 
-> Client mods are against Discord's Terms of Service. Try it on an alt first.
+> Client mods are against Discord's Terms of Service.
 
 ## Install
 
