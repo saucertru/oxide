@@ -13,6 +13,7 @@
 #![cfg(windows)]
 
 mod events;
+mod plugins;
 mod state;
 
 use std::{
@@ -56,7 +57,7 @@ use windows_sys::Win32::{
 /// The launcher reads this to tell which loader a file is.
 #[used]
 #[unsafe(no_mangle)]
-pub static OXIDE_CORE: [u8; 32] = *b"oxide-core:0.2.0;\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
+pub static OXIDE_CORE: [u8; 32] = *b"oxide-core:0.3.0;\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 
 /// The parts of Oxide still Sunbird's, beside this DLL.
 const NOT_OURS_YET: &str = "phoenix.dll";
@@ -144,6 +145,9 @@ fn hook_discord() {
    if !state.may_try() {
       log("the gateway hook is off: Discord heard nothing through it 3 starts in a row");
       return;
+   }
+   if let Some(home) = home() {
+      plugins::start(&home);
    }
    let listener = events::start(state);
    // SAFETY: the place it is for, and Discord's code hasn't started.

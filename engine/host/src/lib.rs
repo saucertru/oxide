@@ -110,6 +110,36 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Every function a plugin imports, such as `ui.toast`, read without running or compiling it.
+pub fn uses(bytes: &[u8]) -> Result<Vec<String>> {
+    use wasmparser::component_types::ComponentEntityType;
+    let types = wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all()).validate_all(bytes)?;
+    let mut uses = Vec::new();
+    for payload in wasmparser::Parser::new(0).parse_all(bytes) {
+        let payload = payload?;
+        // The modules inside a plugin follow each other, and none has imports of this kind.
+        let wasmparser::Payload::ComponentImportSection(imports) = payload else { continue };
+        for import in imports {
+            let name = import?.name.0;
+            let Some(ComponentEntityType::Instance(id)) = types.as_ref().component_entity_type_of_import(name) else { continue };
+            let short = name.trim_start_matches("sunbird:plugin/").trim_end_matches("@0.1.0");
+            uses.extend(types.as_ref()[id].exports.iter().filter(|(_, ty)| matches!(ty, ComponentEntityType::Func(_))).map(|(func, _)| format!("{short}.{func}")));
+        }
+    }
+    Ok(uses)
+}
+
+/// The functions that work whatever Discord does.
+const ALONE: [&str; 9] = ["host", "log", "storage", "settings", "json", "entities", "regex", "http.fetch", "http.require-grant"];
+
+/// What of `uses` needs something from Discord.
+pub fn needs(uses: &[String]) -> Vec<&str> {
+    uses.iter().map(String::as_str).filter(|part| {
+        let interface = part.split('.').next().unwrap_or_default();
+        !ALONE.contains(&interface) && !ALONE.contains(part) && *part != "http.fetch-with-redirects"
+    }).collect()
+}
+
 /// The JSON a plugin carries in its `sunbird:manifest` section.
 pub fn manifest(bytes: &[u8]) -> Option<Manifest> {
     for payload in wasmparser::Parser::new(0).parse_all(bytes) {

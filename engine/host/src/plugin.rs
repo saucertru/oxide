@@ -6,7 +6,7 @@ use std::{
     pin::pin,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicU32, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
         mpsc,
     },
     task::Poll,
@@ -65,6 +65,8 @@ pub struct Plugin {
     pub manifest: Manifest,
     pub asked: Asked,
     pub missed: Arc<Mutex<BTreeSet<String>>>,
+    /// Whether it hears anything from Discord yet.
+    pub awake: AtomicBool,
     jobs: UnboundedSender<Job>,
     status: Arc<Mutex<Status>>,
     /// The handlers it has, by the name of their interface.
@@ -77,9 +79,8 @@ impl Plugin {
     }
 
     /// Starts a plugin. The answer says how its own start went, once it is done.
-    pub fn start(engine: &Engine, shared: Arc<Shared>, name: &str, bytes: &[u8], files: Files) -> Result<(Self, mpsc::Receiver<Answer>)> {
+    pub fn start(engine: &Engine, shared: Arc<Shared>, name: &str, bytes: &[u8], files: Files, component: Component) -> Result<(Self, mpsc::Receiver<Answer>)> {
         let manifest = manifest(bytes).ok_or("not a plugin: it has no manifest")?;
-        let component = Component::new(engine, bytes)?;
         let exports = component.component_type().exports(engine).map(|(name, _)| name.trim_start_matches("sunbird:plugin/").trim_end_matches("@0.1.0").to_owned()).collect();
         let (jobs, inbox) = unbounded();
         let (asked, missed) = (Asked::default(), Arc::new(Mutex::new(BTreeSet::new())));
@@ -133,7 +134,7 @@ impl Plugin {
                 *lock(&status) = Status::Stopped(why);
             }
         })?;
-        Ok((Self { name: name.to_owned(), manifest, asked, missed, jobs, status, exports }, started))
+        Ok((Self { name: name.to_owned(), manifest, asked, missed, awake: AtomicBool::new(true), jobs, status, exports }, started))
     }
 
     pub fn status(&self) -> Status {

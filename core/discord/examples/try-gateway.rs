@@ -64,7 +64,10 @@ fn main() {
    let before = try_all(&mut session);
    println!("without the hook: {before:02x?}");
    // SAFETY: the place it is for, and Discord isn't running.
-   unsafe { ox_discord::gateway::listen(target, (place.end - place.start) as usize, Box::new(|message| HEARD.lock().unwrap().push(message.to_vec()))) }.unwrap();
+   unsafe { ox_discord::gateway::listen(target, (place.end - place.start) as usize, Box::new(|message| {
+         HEARD.lock().unwrap().push(message.to_vec());
+         None
+      })) }.unwrap();
    let after = try_all(&mut session);
    println!("with the hook:    {after:02x?}");
    assert_eq!(before, after);

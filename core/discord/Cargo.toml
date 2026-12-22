@@ -14,7 +14,7 @@ iced-x86   = { version = "1.22", default-features = false, features = ["std", "d
 ox-hook    = { path = "../hook" }
 ox-scan    = { path = "../scan" }
 serde      = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }

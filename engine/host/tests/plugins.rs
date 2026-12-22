@@ -311,3 +311,28 @@ fn a_bad_plugin_only_stops_itself() {
     assert!(host.start("../evil", &made("i32.const 0")).is_err());
     assert!(host.start("junk", b"not a plugin").is_err());
 }
+
+#[test]
+fn keeps_a_plugin_asleep_until_it_is_its_turn() {
+    let Some(dir) = std::env::var_os("OXIDE_PLUGINS").map(PathBuf::from) else { return };
+    let bytes = std::fs::read(dir.join("one-ping-per-dm.wasm")).unwrap();
+    let uses = oxide_host::uses(&bytes).unwrap();
+    let mut needs = oxide_host::needs(&uses);
+    needs.sort_unstable();
+    assert_eq!(needs, ["gateway.[method]payload.json", "gateway.subscribe", "rewrite.intercept", "rewrite.set-raw-json"]);
+
+    let kept = std::env::temp_dir().join(format!("oxide-kept-{}", std::process::id()));
+    for _ in 0..2 {
+        // The second time from what the first one kept.
+        let mut host = Host::new(Pretend::default(), None).unwrap();
+        host.keep_compiled(&kept);
+        host.start_asleep("one-ping-per-dm", &bytes).unwrap();
+        assert!(!host.wants("MESSAGE_CREATE"));
+        assert!(host.wake("one-ping-per-dm"));
+        assert!(host.wants("MESSAGE_CREATE"));
+        assert!(!host.wake("nobody"));
+    }
+    let folder = std::fs::read_dir(&kept).unwrap().next().unwrap().unwrap().path();
+    assert_eq!(std::fs::read_dir(folder).unwrap().count(), 1);
+    std::fs::remove_dir_all(kept).unwrap();
+}

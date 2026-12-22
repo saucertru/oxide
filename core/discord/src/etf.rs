@@ -3,6 +3,8 @@
 
 use std::fmt::Write;
 
+use serde_json::Value;
+
 /// The byte every message in this format starts with.
 pub const VERSION: u8 = 0x83;
 
@@ -192,6 +194,167 @@ impl<'a> Reader<'a> {
    }
 }
 
+/// `message` made to say `new`, given as [`to_json`] would write it. Every part
+/// that is the same keeps its bytes, so IDs stay the numbers they were.
+#[must_use]
+pub fn change(message: &[u8], new: &Value) -> Option<Vec<u8>> {
+   to_json(message)?;
+   let mut out = Vec::with_capacity(message.len());
+   out.push(VERSION);
+   rewrite(&message[1..], new, &mut out)?;
+   Some(out)
+}
+
+/// `new` as a whole message.
+#[must_use]
+pub fn write(new: &Value) -> Option<Vec<u8>> {
+   let mut out = vec![VERSION];
+   fresh(new, &mut out)?;
+   Some(out)
+}
+
+/// Splits a term off the front of `bytes`, which are known to be sound.
+fn split(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
+   let mut reader = Reader { rest: bytes, out: String::new() };
+   reader.term(DEEPEST)?;
+   Some(bytes.split_at(bytes.len() - reader.rest.len()))
+}
+
+fn value(term: &[u8]) -> Option<Value> {
+   let mut reader = Reader { rest: term, out: String::new() };
+   reader.term(DEEPEST)?;
+   serde_json::from_str(&reader.out).ok()
+}
+
+/// The parts of a list or tuple, in order.
+fn items(term: &[u8]) -> Option<Vec<&[u8]>> {
+   let count = |bytes: &[u8]| bytes.iter().fold(0, |number, &byte| number << 8 | usize::from(byte));
+   let (count, mut rest) = match term.first()? {
+      108 | 105 => (count(term.get(1..5)?), term.get(5..)?),
+      104 => (count(term.get(1..2)?), term.get(2..)?),
+      _ => return None,
+   };
+   let mut items = Vec::new();
+   for _ in 0..count {
+      let (item, after) = split(rest)?;
+      items.push(item);
+      rest = after;
+   }
+   Some(items)
+}
+
+/// Writes `new` where `old` was.
+fn rewrite(old: &[u8], new: &Value, out: &mut Vec<u8>) -> Option<()> {
+   match new {
+      Value::Object(new) if old.first() == Some(&116) => {
+         out.push(116);
+         out.extend(u32::try_from(new.len()).ok()?.to_be_bytes());
+         let count = u32::from_be_bytes(old.get(1..5)?.try_into().ok()?);
+         let mut rest = old.get(5..)?;
+         let mut before = std::collections::HashMap::new();
+         for _ in 0..count {
+            let mut reader = Reader { rest, out: String::new() };
+            reader.key()?;
+            let (key, after) = rest.split_at(rest.len() - reader.rest.len());
+            let (term, after) = split(after)?;
+            before.insert(serde_json::from_str::<String>(&reader.out).ok()?, (key, term));
+            rest = after;
+         }
+         for (name, new) in new {
+            if let Some((key, term)) = before.get(name) {
+               out.extend(*key);
+               rewrite(term, new, out)?;
+            } else {
+               text(name, out)?;
+               fresh(new, out)?;
+            }
+         }
+         Some(())
+      },
+      Value::Array(new) if !new.is_empty() && items(old).is_some() => {
+         let old = items(old)?;
+         let values = old.iter().map(|item| value(item)).collect::<Option<Vec<_>>>()?;
+         out.push(108);
+         out.extend(u32::try_from(new.len()).ok()?.to_be_bytes());
+         let mut next = 0;
+         for (index, new) in new.iter().enumerate() {
+            // The same one, further on if some before it are gone, or else the
+            // one in the same place.
+            if let Some(ahead) = values[next..].iter().position(|value| value == new) {
+               out.extend(old[next + ahead]);
+               next += ahead + 1;
+            } else if let Some(old) = old.get(index) {
+               rewrite(old, new, out)?;
+            } else {
+               fresh(new, out)?;
+            }
+         }
+         out.push(106);
+         Some(())
+      },
+      _ if value(old).as_ref() == Some(new) => {
+         out.extend(old);
+         Some(())
+      },
+      _ => fresh(new, out),
+   }
+}
+
+fn text(text: &str, out: &mut Vec<u8>) -> Option<()> {
+   out.push(109);
+   out.extend(u32::try_from(text.len()).ok()?.to_be_bytes());
+   out.extend(text.as_bytes());
+   Some(())
+}
+
+/// Writes `new`, where nothing was before.
+fn fresh(new: &Value, out: &mut Vec<u8>) -> Option<()> {
+   let mut atom = |name: &str| {
+      out.extend([100, 0, name.len() as u8]);
+      out.extend(name.as_bytes());
+   };
+   match new {
+      Value::Null => atom("nil"),
+      Value::Bool(true) => atom("true"),
+      Value::Bool(false) => atom("false"),
+      Value::Number(number) => {
+         let whole = number.as_i64().map(i128::from).or_else(|| number.as_u64().map(i128::from));
+         if let Some(small) = whole.and_then(|whole| u8::try_from(whole).ok()) {
+            out.extend([97, small]);
+         } else if let Some(plain) = whole.and_then(|whole| i32::try_from(whole).ok()) {
+            out.push(98);
+            out.extend(plain.to_be_bytes());
+         } else if let Some(whole) = whole {
+            out.extend([110, 8, u8::from(whole < 0)]);
+            out.extend(u64::try_from(whole.unsigned_abs()).ok()?.to_le_bytes());
+         } else {
+            out.push(70);
+            out.extend(number.as_f64()?.to_be_bytes());
+         }
+      },
+      Value::String(new) => text(new, out)?,
+      Value::Array(new) => {
+         if !new.is_empty() {
+            out.push(108);
+            out.extend(u32::try_from(new.len()).ok()?.to_be_bytes());
+            for item in new {
+               fresh(item, out)?;
+            }
+         }
+         out.push(106);
+      },
+      Value::Object(new) => {
+         out.push(116);
+         out.extend(u32::try_from(new.len()).ok()?.to_be_bytes());
+         for (name, item) in new {
+            text(name, out)?;
+            fresh(item, out)?;
+         }
+      },
+   }
+   Some(())
+}
+
 #[cfg(test)]
 mod tests {
    use super::*;
@@ -233,5 +396,33 @@ mod tests {
       let mut message = vec![VERSION];
       message.extend([104, 1].repeat(10_000));
       assert!(to_json(&message).is_none());
+   }
+
+   #[test]
+   fn a_change_leaves_the_rest_alone() {
+      let id = 175_928_847_299_117_063_u64;
+      let mut number = vec![110, 8, 0];
+      number.extend(id.to_le_bytes());
+      let pair = |key: &str, term: &[u8]| [&text(key)[..], term].concat();
+      let map = |pairs: &[Vec<u8>]| [&[116, 0, 0, 0, pairs.len() as u8][..], &pairs.concat()].concat();
+      let list = |items: &[Vec<u8>]| [&[108, 0, 0, 0, items.len() as u8][..], &items.concat(), &[106]].concat();
+      let whole = |term: Vec<u8>| [&[VERSION][..], &term].concat();
+      let person = |name: &str| map(&[pair("id", &number), pair("name", &text(name))]);
+      let old = whole(map(&[pair("id", &number), pair("n", &[97, 5]), pair("who", &list(&[person("a"), person("b"), person("c")]))]));
+      let read = |message: &[u8]| serde_json::from_str::<Value>(&to_json(message).unwrap()).unwrap();
+
+      let same = read(&old);
+      assert_eq!(change(&old, &same).unwrap(), old);
+
+      let mut new = same.clone();
+      new["who"].as_array_mut().unwrap().remove(0);
+      new["who"][1]["name"] = "d".into();
+      new["n"] = (-7).into();
+      new["more"] = serde_json::json!([true, null, 1.5, {"a": []}, 5_000_000_000_u64]);
+      let changed = change(&old, &new).unwrap();
+      assert_eq!(read(&changed), new);
+      // Both people left still have their ID as the number it was.
+      let ids = changed.windows(number.len()).filter(|bytes| *bytes == number).count();
+      assert_eq!(ids, 3);
    }
 }

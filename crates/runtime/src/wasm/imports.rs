@@ -1044,11 +1044,14 @@ fn hooked(event: EventId, rewrite: bool) -> bool {
 
 /// The registrations for `event` on one side of the handler, by plugin.
 fn hooks_for(event: EventId, rewrite: bool, json: &Json) -> Vec<(Weak<Session>, u32)> {
-   lock(&HOOKS)
+   let mut hooks = lock(&HOOKS)
       .iter()
       .filter(|hook| hook.event == event && hook.rewrite == rewrite && matches(&hook.filter, json))
       .map(|hook| (hook.session.clone(), hook.tag))
-      .collect()
+      .collect::<Vec<_>>();
+   // Not under the lock, which a session takes as it ends.
+   hooks.retain(|(session, _)| session.upgrade().is_some_and(|session| !super::ours::runs(&session.shared.name)));
+   hooks
 }
 
 /// The links in the text the hooks so far accepted, once a check needed

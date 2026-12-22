@@ -23,6 +23,7 @@ pub mod endpoint;
 pub mod entities;
 pub mod imports;
 pub mod json;
+mod ours;
 pub mod pages;
 pub mod picks;
 pub mod regex;
@@ -901,6 +902,9 @@ impl Host {
             traps,
          };
       }
+      if let Ok(bytes) = plugin.source.read() {
+         ours::offer(&plugin.shared.name, &bytes, &*lock(&plugin.shared.chosen), &plugin.shared.storage);
+      }
       session.run(Box::new(move |accessor, instance| {
          Box::pin(async move {
             let started = instance.lifecycle.call_init(accessor).await?;
@@ -1173,6 +1177,7 @@ impl Host {
       };
       lock(&plugin.shared.chosen).insert(key.to_owned(), value.clone());
       plugin.shared.redact_secrets();
+      ours::set(name, key, &value);
       let key = key.to_owned();
       let Some(session) = plugin.session() else {
          return;

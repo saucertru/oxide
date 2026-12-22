@@ -2,14 +2,15 @@
 
 use std::{
     collections::BTreeMap,
-    path::PathBuf,
+    fs,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, atomic::Ordering::Relaxed},
     time::Duration,
 };
 
 use serde::Deserialize;
 use serde_json::Value;
-use wasmtime::{Config, Engine, component::Val};
+use wasmtime::{Config, Engine, component::{Component, Val}};
 
 use crate::{
     Discord, Error, Files, Manifest, Result, Shared,
@@ -141,6 +142,8 @@ pub struct Host {
     engine: Engine,
     shared: Arc<Shared>,
     dir: Option<PathBuf>,
+    /// Where compiled plugins are kept, for this version of the engine alone.
+    cache: Option<PathBuf>,
     plugins: Mutex<BTreeMap<String, Arc<Plugin>>>,
 }
 
@@ -184,17 +187,57 @@ impl Host {
             }
         })?;
         let shared = Arc::new(Shared { discord: Box::new(discord), me: 0.into(), commands: Mutex::default() });
-        Ok(Self { engine, shared, dir, plugins: Mutex::default() })
+        Ok(Self { engine, shared, dir, cache: None, plugins: Mutex::default() })
+    }
+
+    /// Keeps compiled plugins in `dir`, so that each is compiled only once. Nothing else may write
+    /// there: what is in it runs as it is.
+    pub fn keep_compiled(&mut self, dir: &Path) {
+        self.cache = Some(dir.join(format!("{:016x}", hash(&self.engine.precompile_compatibility_hash()))));
+    }
+
+    fn compile(&self, bytes: &[u8]) -> Result<Component> {
+        let kept = self.cache.as_ref().map(|dir| dir.join(format!("{:016x}-{:x}", hash(&bytes), bytes.len())));
+        if let Some(kept) = kept.as_ref().filter(|kept| kept.is_file()) {
+            // SAFETY: only the lines below write in this folder, for this very engine.
+            if let Ok(component) = unsafe { Component::deserialize_file(&self.engine, kept) } {
+                return Ok(component);
+            }
+        }
+        let component = Component::new(&self.engine, bytes)?;
+        if let Some(kept) = kept && let Ok(code) = component.serialize() {
+            let fresh = kept.with_extension(format!("new{}", std::process::id()));
+            // Without it the plugin still runs, and is compiled again next time.
+            let _ = kept.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&fresh, code)).and_then(|()| fs::rename(&fresh, &kept));
+        }
+        Ok(component)
     }
 
     /// Starts a plugin, or starts it again. Fails with what the plugin says if it can't run.
     pub fn start(&self, name: &str, bytes: &[u8]) -> Result<()> {
+        self.start_as(name, bytes, true)
+    }
+
+    /// Starts a plugin that hears nothing from Discord until [`Host::wake`].
+    pub fn start_asleep(&self, name: &str, bytes: &[u8]) -> Result<()> {
+        self.start_as(name, bytes, false)
+    }
+
+    /// Has a plugin hear Discord from now on. Answers whether it runs.
+    pub fn wake(&self, name: &str) -> bool {
+        let Some(plugin) = self.plugin(name).filter(|plugin| plugin.status() == Status::Running) else { return false };
+        plugin.awake.store(true, Relaxed);
+        true
+    }
+
+    fn start_as(&self, name: &str, bytes: &[u8], awake: bool) -> Result<()> {
         if name.is_empty() || !name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte)) {
             return Err("a plugin's name can only have letters, digits, - and _".into());
         }
         self.stop(name);
         let files = Files(self.dir.as_ref().map(|dir| dir.join(name)));
-        let (plugin, started) = Plugin::start(&self.engine, self.shared.clone(), name, bytes, files)?;
+        let (plugin, started) = Plugin::start(&self.engine, self.shared.clone(), name, bytes, files, self.compile(bytes)?)?;
+        plugin.awake.store(awake, Relaxed);
         // Known before it is done starting, as events may already come.
         lock(&self.plugins).insert(name.to_owned(), Arc::new(plugin));
         match started.recv_timeout(START) {
@@ -244,7 +287,7 @@ impl Host {
 
     /// Everything plugins asked for through `part`.
     fn asks(&self, part: &str) -> Vec<(Arc<Plugin>, u64, Vec<Val>)> {
-        self.all().into_iter().flat_map(|plugin| {
+        self.all().into_iter().filter(|plugin| plugin.awake.load(Relaxed)).flat_map(|plugin| {
             let asks = plugin.asked.of(part);
             asks.into_iter().map(move |(number, args)| (plugin.clone(), number, args))
         }).collect()
@@ -556,6 +599,13 @@ impl Host {
         });
         plugin.tell("settings-handler", "on-change", vec![string(key), Arg::Val(value)]);
     }
+}
+
+fn hash(value: &impl std::hash::Hash) -> u64 {
+    // Not the one `HashMap` uses, which differs each run.
+    let mut hasher = std::hash::DefaultHasher::new();
+    value.hash(&mut hasher);
+    std::hash::Hasher::finish(&hasher)
 }
 
 impl Target {

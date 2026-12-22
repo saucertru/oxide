@@ -136,6 +136,9 @@ impl Session {
    pub(crate) fn close(&self) {
       lock(&self.jobs).clear();
       let dead = lock(&self.live).take();
+      if dead.is_some() {
+         super::ours::stop(&self.shared.name);
+      }
       drop(dead);
    }
 
