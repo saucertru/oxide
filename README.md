@@ -28,6 +28,6 @@ git tag v0.1.0 && git push origin v0.1.0
 
 GitHub builds it and publishes the release, and installed copies update on their next start.
 
-this Rustcordia. `web/discord.json` holds the Discord build each release is made for.
+this Oxide. `web/discord.json` holds the Discord build each release is made for.
 
 EUPL-1.2. See [NOTICE.md](NOTICE.md).
