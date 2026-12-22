@@ -1,0 +1,22 @@
+[package]
+name              = "ox-hook"
+version           = "0.1.0"
+description       = "Runs Oxide's code in place of one of Discord's functions"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "ox_hook"
+
+[dependencies]
+iced-x86 = { version = "1.22", default-features = false, features = ["std", "decoder", "block_encoder", "instr_info"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+   "Win32_Foundation",
+   "Win32_System_Diagnostics_Debug",
+   "Win32_System_Memory",
+   "Win32_System_SystemInformation",
+   "Win32_System_Threading",
+] }

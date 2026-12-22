@@ -1,0 +1,20 @@
+[package]
+name              = "ox-discord"
+version           = "0.1.0"
+description       = "What Oxide knows of Discord: where things are in it and what goes through them"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "ox_discord"
+
+[dependencies]
+iced-x86   = { version = "1.22", default-features = false, features = ["std", "decoder", "instr_info"] }
+ox-hook    = { path = "../hook" }
+ox-scan    = { path = "../scan" }
+serde      = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }

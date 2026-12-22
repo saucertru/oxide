@@ -1,6 +1,6 @@
 [package]
 name              = "ox-loader"
-version           = "0.1.0"
+version           = "0.2.0"
 description       = "oxide.dll: the first Oxide code Discord runs"
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,10 @@ publish.workspace = true
 [lib]
 name       = "oxide"
 crate-type = ["cdylib"]
+
+[dependencies]
+ox-discord = { path = "../discord" }
+ox-scan    = { path = "../scan" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

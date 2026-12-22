@@ -40,18 +40,18 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://github.com/saucertru/rustcordia/";
+pub const SITE: &str = "https://github.com/saucertru/oxide/";
 /// The stable channel's assets, all in one folder since a GitHub release has
 /// no others. Every channel's URL is built from this by
 /// [`Channel::assets`]; use [`assets`] for the running install's.
 pub const ASSETS: &str = RELEASES;
 /// The newest release, with the launcher, the loader and the plugins.
-pub const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases/latest/download/";
+pub const RELEASES: &str = "https://github.com/saucertru/oxide/releases/latest/download/";
 /// The newest release's pins.
 pub const DISCORD_BUILDS: &str =
-   "https://github.com/saucertru/rustcordia/releases/latest/download/discord.json";
+   "https://github.com/saucertru/oxide/releases/latest/download/discord.json";
 /// The prerelease channel's rolling release.
-const PRERELEASES: &str = "https://github.com/saucertru/rustcordia/releases/download/prerelease/";
+const PRERELEASES: &str = "https://github.com/saucertru/oxide/releases/download/prerelease/";
 /// The pins this build was made with, for when no release answers.
 const BUNDLED_BUILDS: &[u8] = include_bytes!("../../../web/discord.json");
 
@@ -1771,16 +1771,16 @@ mod tests {
       use crate::fetch::FetchError;
       assert_eq!(
          Channel::Stable.discord_builds(),
-         "https://github.com/saucertru/rustcordia/releases/latest/download/discord.json"
+         "https://github.com/saucertru/oxide/releases/latest/download/discord.json"
       );
       assert_eq!(
          Channel::Prerelease.discord_builds(),
-         "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json"
+         "https://github.com/saucertru/oxide/releases/download/prerelease/discord.json"
       );
       assert_eq!(Channel::Stable.android_builds(), DISCORD_BUILDS);
       assert_eq!(
          Channel::Prerelease.android_builds(),
-         "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json"
+         "https://github.com/saucertru/oxide/releases/download/prerelease/discord.json"
       );
       let asked = Mutex::new(Vec::new());
       // A site that answers `missing` with `status` and every other URL with
@@ -1810,7 +1810,7 @@ mod tests {
          );
          assert_eq!(take(), [url]);
       }
-      let prerelease_url: &'static str = "https://github.com/saucertru/rustcordia/releases/download/prerelease/discord.json";
+      let prerelease_url: &'static str = "https://github.com/saucertru/oxide/releases/download/prerelease/discord.json";
       assert!(discord_builds_with(Channel::Prerelease, site(prerelease_url, 404)).is_err());
       assert_eq!(take(), [prerelease]);
    }

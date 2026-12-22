@@ -104,14 +104,14 @@ mod windows {
    } else {
       "oxide-windows-x86_64.exe"
    };
-   const SITE: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
+   const SITE: &str = "https://github.com/saucertru/oxide/releases/latest/download";
    /// The released launchers. Google Safe Browsing flagged the whole site for
    /// serving them unsigned, so GitHub serves them until they are signed. A
    /// release also carries `version.json` and the Windows loaders, for a
    /// network whose DNS or web filter answers in the site's place.
-   const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
+   const RELEASES: &str = "https://github.com/saucertru/oxide/releases/latest/download";
    /// Every release's assets, in a folder named after its tag.
-   const TAGGED: &str = "https://github.com/saucertru/rustcordia/releases/download";
+   const TAGGED: &str = "https://github.com/saucertru/oxide/releases/download";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "phoenix-windows-aarch64.dll"
    } else {
@@ -1970,7 +1970,7 @@ mod windows {
 
          const DLL: &str = super::LOADER_ASSET;
          const EXE: &str = super::LAUNCHER_ASSET;
-         const LATEST: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
+         const LATEST: &str = "https://github.com/saucertru/oxide/releases/latest/download";
 
          let stable = Origin::site(super::SITE, Channel::Stable);
          assert_eq!(stable.manifest, format!("{LATEST}/version.json"));
@@ -1996,7 +1996,7 @@ mod windows {
          assert_eq!(releases.loader, format!("{LATEST}/{DLL}"));
          assert_eq!(
             format!("{}/v0.8.1/{DLL}", releases.kept),
-            format!("https://github.com/saucertru/rustcordia/releases/download/v0.8.1/{DLL}")
+            format!("https://github.com/saucertru/oxide/releases/download/v0.8.1/{DLL}")
          );
          assert_eq!(releases.site, None);
       }

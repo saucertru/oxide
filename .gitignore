@@ -138,6 +138,8 @@
 !core/*/src/
 !core/*/src/**/
 !core/*/src/**/*.rs
+!core/*/examples/
+!core/*/examples/*.rs
 
 !engine/
 !engine/Cargo.toml

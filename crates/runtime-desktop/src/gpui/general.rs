@@ -31,7 +31,7 @@ use super::{
    register_action,
 };
 
-pub(super) const SERVER_INVITE: &str = "https://github.com/saucertru/rustcordia/issues";
+pub(super) const SERVER_INVITE: &str = "https://github.com/saucertru/oxide/issues";
 
 pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
    root = heading(b, root, "Developer");

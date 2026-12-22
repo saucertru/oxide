@@ -14,7 +14,7 @@ def need(ok, what):
 
 update = read("crates/runtime/src/update.rs")
 constants = update[:update.index("/// Where `bundle-plugins.ts`")]
-need("saucertru/rustcordia/releases" in constants and "sunbird.tools" not in constants,
+need("saucertru/oxide/releases" in constants and "sunbird.tools" not in constants,
      "update.rs: updates must come from Oxide's releases")
 need(re.search(r"const ORIGINS: \[&str; 0\]", read("crates/runtime/src/plugin_registry.rs")), "plugin_registry.rs: no Sunbird registry")
 desktop = read("crates/runtime-desktop/src/lib.rs")

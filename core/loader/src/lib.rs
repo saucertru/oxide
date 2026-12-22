@@ -1,8 +1,8 @@
 //! `oxide.dll`, Oxide's own entry into Discord. The launcher loads it
-//! into Discord before Discord's first instruction runs. It writes a line to
-//! Oxide's core log and then has Discord's main thread load the parts of
-//! Oxide that are not ours yet (`phoenix.dll`, from Sunbird) right after
-//! it, so they still start before Discord does.
+//! into Discord before Discord's first instruction runs. Discord's main thread
+//! then runs [`begin`], which puts in our hooks, and loads the parts of Oxide
+//! that are not ours yet (`phoenix.dll`, from Sunbird), all before Discord's own
+//! code starts.
 //!
 //! As our own parts replace those, they move in here, and the last step drops
 //! `phoenix.dll`.
@@ -11,6 +11,9 @@
 //! that ours loads on its own.
 
 #![cfg(windows)]
+
+mod events;
+mod state;
 
 use std::{
    ffi::OsString,
@@ -25,11 +28,14 @@ use std::{
       PathBuf,
    },
    time::{
+      Instant,
       SystemTime,
       UNIX_EPOCH,
    },
 };
 
+use ox_scan::Image;
+use state::State;
 use windows_sys::Win32::{
    Foundation::HMODULE,
    System::{
@@ -50,7 +56,7 @@ use windows_sys::Win32::{
 /// The launcher reads this to tell which loader a file is.
 #[used]
 #[unsafe(no_mangle)]
-pub static OXIDE_CORE: [u8; 32] = *b"oxide-core:0.1.0;\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
+pub static OXIDE_CORE: [u8; 32] = *b"oxide-core:0.2.0;\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 
 /// The parts of Oxide still Sunbird's, beside this DLL.
 const NOT_OURS_YET: &str = "phoenix.dll";
@@ -62,9 +68,13 @@ fn module_path(module: HMODULE) -> Option<PathBuf> {
    (len > 0 && len < buffer.len()).then(|| PathBuf::from(OsString::from_wide(&buffer[..len])))
 }
 
+/// Oxide's folder, `%LOCALAPPDATA%\Oxide`.
+fn home() -> Option<PathBuf> {
+   std::env::var_os("LOCALAPPDATA").map(|local| Path::new(&local).join("Oxide"))
+}
+
 fn log(line: &str) {
-   let Some(local) = std::env::var_os("LOCALAPPDATA") else { return };
-   let dir = Path::new(&local).join("Oxide").join("logs");
+   let Some(dir) = home().map(|home| home.join("logs")) else { return };
    let _ = std::fs::create_dir_all(&dir);
    let Ok(mut file) = OpenOptions::new().create(true).append(true).open(dir.join("core.log")) else {
       return;
@@ -75,29 +85,81 @@ fn log(line: &str) {
    let _ = writeln!(file, "{seconds} pid {pid}: {line}");
 }
 
-/// Has this thread load `dll` as soon as the current APC returns, which on
-/// Discord's main thread is still before Discord's own code runs.
+/// Has this thread run `routine` once Windows is done loading this DLL, which on
+/// Discord's main thread is still before Discord's own code runs. They run in
+/// the order they were added.
+fn run_next(routine: unsafe extern "system" fn(usize), data: usize) -> bool {
+   // SAFETY: a function that stays loaded, on this very thread.
+   unsafe { QueueUserAPC(Some(routine), GetCurrentThread(), data) != 0 }
+}
+
+/// Has this thread load `dll` then.
 fn load_next(dll: &Path) -> bool {
    let wide: Vec<u16> = dll.as_os_str().encode_wide().chain([0]).collect();
-   // Kept for the life of the process: the APC reads it later.
+   // Kept for the life of the process: it is read later.
    let path = Box::leak(wide.into_boxed_slice());
    // SAFETY: kernel32 is loaded in every process, and `LoadLibraryW` takes one
-   // pointer-sized argument the way an APC routine does.
-   unsafe {
+   // pointer-sized argument the way such a routine does.
+   let routine: unsafe extern "system" fn(usize) = unsafe {
       let kernel32: Vec<u16> = "kernel32.dll".encode_utf16().chain([0]).collect();
       let Some(load) = GetProcAddress(GetModuleHandleW(kernel32.as_ptr()), c"LoadLibraryW".as_ptr().cast())
       else {
          return false;
       };
-      let routine: unsafe extern "system" fn(usize) = std::mem::transmute(load);
-      QueueUserAPC(Some(routine), GetCurrentThread(), path.as_ptr() as usize) != 0
+      std::mem::transmute(load)
+   };
+   run_next(routine, path.as_ptr() as usize)
+}
+
+/// Puts in our hooks. Nothing here may stop Discord from starting.
+unsafe extern "system" fn begin(_: usize) {
+   if std::panic::catch_unwind(hook_discord).is_err() {
+      log("our hooks failed to start; Discord goes on without them");
+   }
+}
+
+fn hook_discord() {
+   if std::env::var_os("OXIDE_NO_HOOKS").is_some_and(|value| value == "1") {
+      log("OXIDE_NO_HOOKS is set: no hooks of ours");
+      return;
+   }
+   // SAFETY: the program this process runs. Its headers fill at least a page,
+   // and say how much of it Windows mapped after them.
+   let (base, image) = unsafe {
+      let base = GetModuleHandleW(std::ptr::null()).cast::<u8>().cast_const();
+      let headers = std::slice::from_raw_parts(base, 0x1000);
+      let Some(size) = Image::loaded_size(headers) else { return };
+      let Ok(image) = Image::loaded(std::slice::from_raw_parts(base, size)) else { return };
+      (base, image)
+   };
+   let Some(build) = image.build() else { return };
+   let started = Instant::now();
+   let mut state = State::load(&build);
+   let place = state.place(&image);
+   let Some(place) = place else {
+      log(&format!("Discord build {build}: the gateway wasn't found"));
+      return;
+   };
+   log(&format!("Discord build {build}: gateway at {:#x}, found in {:.0?}", place.start, started.elapsed()));
+   if !state.may_try() {
+      log("the gateway hook is off: Discord heard nothing through it 3 starts in a row");
+      return;
+   }
+   let listener = events::start(state);
+   // SAFETY: the place it is for, and Discord's code hasn't started.
+   match unsafe { ox_discord::gateway::listen(base.add(place.start as usize).cast(), (place.end - place.start) as usize, listener) } {
+      Ok(()) => log("listening to the gateway"),
+      Err(err) => log(&format!("couldn't hook the gateway: {err}")),
    }
 }
 
 fn start(module: HMODULE) {
    let Some(me) = module_path(module) else { return };
    let exe = module_path(std::ptr::null_mut()).unwrap_or_default();
-   log(&format!("oxide.dll 0.1.0 started in {}", exe.display()));
+   log(&format!("oxide.dll {} started in {}", env!("CARGO_PKG_VERSION"), exe.display()));
+   if !run_next(begin, 0) {
+      log("couldn't queue our hooks");
+   }
    if std::env::var_os("OXIDE_CORE_ONLY").is_some_and(|value| value == "1") {
       log("OXIDE_CORE_ONLY is set: running without phoenix.dll");
       return;

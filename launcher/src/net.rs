@@ -18,7 +18,7 @@ use crate::{
     home::{self, Home},
 };
 
-const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases";
+const RELEASES: &str = "https://github.com/saucertru/oxide/releases";
 const LAUNCHER_FILE: &str = "oxide-windows-x86_64.exe";
 const MOD_FILE: &str = "phoenix-windows-x86_64.dll";
 const PLATFORM: &str = "windows-x86_64";

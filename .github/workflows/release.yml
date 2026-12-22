@@ -15,8 +15,8 @@ jobs:
       - run: python scripts/check.py
       - run: rustup update stable && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # Our own core: the scanner's tests, then the loader the launcher carries.
-      - run: cargo test --release --manifest-path core/Cargo.toml -p ox-scan
+      # Our own core: its tests, then the loader the launcher carries.
+      - run: cargo test --release --manifest-path core/Cargo.toml -p ox-scan -p ox-hook -p ox-discord
       - run: cargo build --release --manifest-path core/Cargo.toml -p ox-loader
       - run: cp core/target/release/oxide.dll launcher/assets/oxide.dll
         shell: bash

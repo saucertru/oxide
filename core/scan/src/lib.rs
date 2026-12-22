@@ -42,6 +42,9 @@ pub struct Image<'a> {
    /// Every function in `.pdata`, sorted by start, without duplicates.
    pub functions: Vec<Function>,
    pub image_base: u64,
+   /// Whether `bytes` are the program as loaded, where everything is at its RVA,
+   /// and not as in its file.
+   loaded:        bool,
 }
 
 fn u16_at(bytes: &[u8], at: usize) -> Result<u16, Error> {
@@ -59,6 +62,34 @@ impl<'a> Image<'a> {
    ///
    /// When `bytes` isn't a complete 64-bit Windows program.
    pub fn parse(bytes: &'a [u8]) -> Result<Self, Error> {
+      Self::read(bytes, false)
+   }
+
+   /// Reads a program that Windows has loaded, `bytes` being all of it from
+   /// where it loaded.
+   ///
+   /// # Errors
+   ///
+   /// As [`Image::parse`].
+   pub fn loaded(bytes: &'a [u8]) -> Result<Self, Error> {
+      Self::read(bytes, true)
+   }
+
+   /// How much memory the program whose headers are in `bytes` takes up loaded.
+   #[must_use]
+   pub fn loaded_size(bytes: &[u8]) -> Option<usize> {
+      let pe = u32_at(bytes, 0x3c).ok()? as usize;
+      (bytes.get(pe..pe + 4)? == b"PE\0\0").then(|| u32_at(bytes, pe + 24 + 56).ok()).flatten().map(|size| size as usize)
+   }
+
+   /// When this build was linked and how large it is, to tell builds apart.
+   #[must_use]
+   pub fn build(&self) -> Option<String> {
+      let pe = u32_at(self.bytes, 0x3c).ok()? as usize;
+      Some(format!("{:08x}-{:x}", u32_at(self.bytes, pe + 8).ok()?, u32_at(self.bytes, pe + 24 + 56).ok()?))
+   }
+
+   fn read(bytes: &'a [u8], loaded: bool) -> Result<Self, Error> {
       if bytes.get(..2) != Some(b"MZ") {
          return Err(Error::NotPe);
       }
@@ -87,7 +118,7 @@ impl<'a> Image<'a> {
             raw: u32_at(bytes, at + 20)?,
          });
       }
-      let mut image = Self { bytes, sections, functions: Vec::new(), image_base };
+      let mut image = Self { bytes, sections, functions: Vec::new(), image_base, loaded };
       // The exception directory, entry 3, is the function table.
       let directory = optional + 112 + 8 * 3;
       let (rva, size) = (u32_at(bytes, directory)?, u32_at(bytes, directory + 4)?);
@@ -119,7 +150,7 @@ impl<'a> Image<'a> {
          .sections
          .iter()
          .find(|section| rva >= section.rva && rva - section.rva < section.raw_n.max(section.size))?;
-      let start = (section.raw + (rva - section.rva)) as usize;
+      let start = if self.loaded { rva } else { section.raw + (rva - section.rva) } as usize;
       self.bytes.get(start..start + size as usize)
    }
 
@@ -127,8 +158,8 @@ impl<'a> Image<'a> {
    #[must_use]
    pub fn section_bytes(&self, name: &str) -> Option<(u32, &'a [u8])> {
       let section = self.section(name)?;
-      let start = section.raw as usize;
-      let len = section.raw_n.min(section.size.max(section.raw_n)) as usize;
+      let (start, len) = if self.loaded { (section.rva, section.size) } else { (section.raw, section.raw_n) };
+      let (start, len) = (start as usize, len as usize);
       Some((section.rva, self.bytes.get(start..start + len)?))
    }
 
@@ -254,6 +285,24 @@ pub fn users_of(image: &Image<'_>, references: &References, needle: &[u8]) -> Ve
    users.sort_unstable();
    users.dedup_by_key(|(function, _)| function.start);
    users
+}
+
+/// The one function whose code loads the text `needle`, or `None` when there
+/// are none or several. Reads the code once, without keeping an index.
+#[must_use]
+pub fn only_user_of(image: &Image<'_>, needle: &[u8]) -> Option<Function> {
+   let (base, code) = image.section_bytes(".text")?;
+   let mut found = None;
+   for text in image.find_data(needle) {
+      for reference in rip_leas(base, code, &(text..text + 1)) {
+         let function = image.function_at(reference.at)?;
+         if found.is_some_and(|other| other != function) {
+            return None;
+         }
+         found = Some(function);
+      }
+   }
+   found
 }
 
 #[cfg(test)]

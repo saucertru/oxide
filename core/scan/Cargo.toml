@@ -12,3 +12,6 @@ name = "ox_scan"
 [[bin]]
 name = "oxscan"
 path = "src/bin/oxscan.rs"
+
+[dependencies]
+ox-hook = { path = "../hook" }

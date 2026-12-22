@@ -2,7 +2,7 @@
 # pieces one at a time.
 [workspace]
 resolver = "3"
-members  = ["loader", "scan"]
+members  = ["discord", "hook", "loader", "scan"]
 
 [workspace.package]
 edition = "2024"

@@ -32,7 +32,7 @@ Client mods are against Discord's Terms of Service. Try it on an alt first.
 
 The mod (phoenix.dll) and plugins are based on Sunbird,
 https://github.com/sunbird-tools/sunbird, licensed under the EUPL-1.2. Not affiliated with Discord or Sunbird. Source code:
-https://github.com/saucertru/rustcordia
+https://github.com/saucertru/oxide
 """
 
 

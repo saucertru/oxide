@@ -414,7 +414,7 @@ mod real {
         entry.set_value("DisplayIcon", &exe)?;
         entry.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;
         entry.set_value("Publisher", &"saucertru")?;
-        entry.set_value("URLInfoAbout", &"https://github.com/saucertru/rustcordia")?;
+        entry.set_value("URLInfoAbout", &"https://github.com/saucertru/oxide")?;
         entry.set_value("InstallLocation", &launcher.parent().unwrap_or(launcher).display().to_string())?;
         entry.set_value("UninstallString", &format!("\"{exe}\" --uninstall"))?;
         entry.set_value("NoModify", &1_u32)?;
