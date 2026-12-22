@@ -4,7 +4,7 @@ fn main() {
    winres::embed(
       winres::Kind::Dll,
       "phoenix.dll",
-      "Rustcordia runtime for Discord Phoenix",
+      "Oxide runtime for Discord Phoenix",
       None,
    );
 }

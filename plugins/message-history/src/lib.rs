@@ -1,4 +1,4 @@
-//! Message History, Rustcordia's take on Vencord's MessageLogger: a deleted message stays in chat, marked deleted,
+//! Message History, Oxide's take on Vencord's MessageLogger: a deleted message stays in chat, marked deleted,
 //! and an edited one shows what it said before. Everything stays on this device and is gone when
 //! Discord reloads the chat.
 

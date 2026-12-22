@@ -224,12 +224,12 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
    let programs = known_folder(&FOLDER_PROGRAMS)?;
    let desktop = known_folder(&FOLDER_DESKTOP)?;
    let links = [
-      (programs.join("Rustcordia.lnk"), "", "Discord with Rustcordia"),
-      (desktop.join("Rustcordia.lnk"), "", "Discord with Rustcordia"),
+      (programs.join("Oxide.lnk"), "", "Discord with Oxide"),
+      (desktop.join("Oxide.lnk"), "", "Discord with Oxide"),
       (
-         programs.join("Rustcordia (no plugins).lnk"),
+         programs.join("Oxide (no plugins).lnk"),
          "--no-runtime",
-         "Discord without Rustcordia's plugins",
+         "Discord without Oxide's plugins",
       ),
    ];
    let icon = crate::discord::client(app).unwrap_or_else(|| app.join("Discord.exe"));
@@ -307,7 +307,7 @@ fn discord_links() -> misstep::Result<Vec<PathBuf>> {
          !path
             .file_name()
             .and_then(OsStr::to_str)
-            .is_some_and(|name| name.starts_with("Rustcordia"))
+            .is_some_and(|name| name.starts_with("Oxide"))
       })
       .collect())
 }

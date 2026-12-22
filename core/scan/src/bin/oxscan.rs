@@ -1,9 +1,9 @@
-//! `rcscan Discord.exe info` prints the program's layout.
-//! `rcscan Discord.exe who <text>...` lists the functions that use each text.
+//! `oxscan Discord.exe info` prints the program's layout.
+//! `oxscan Discord.exe who <text>...` lists the functions that use each text.
 
 use std::time::Instant;
 
-use rc_scan::{
+use ox_scan::{
    Image,
    References,
    users_of,
@@ -12,7 +12,7 @@ use rc_scan::{
 fn main() {
    let args: Vec<String> = std::env::args().skip(1).collect();
    let [path, command, rest @ ..] = &args[..] else {
-      eprintln!("usage: rcscan <Discord.exe> info | who <text>...");
+      eprintln!("usage: oxscan <Discord.exe> info | who <text>...");
       std::process::exit(2);
    };
    let bytes = std::fs::read(path).unwrap_or_else(|err| panic!("{path}: {err}"));

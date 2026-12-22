@@ -1,12 +1,12 @@
-# Vencord's popular plugins in Rustcordia
+# Vencord's popular plugins in Oxide
 
-Where each of Vencord's well-known plugins stands. Rustcordia's plugins run inside
+Where each of Vencord's well-known plugins stands. Oxide's plugins run inside
 Discord's native client (Phoenix), not in a web page, so a plugin is possible only
 when the plugin interface (`wit/`) offers what it needs.
 
-## In Rustcordia now (75)
+## In Oxide now (75)
 
-Made for Rustcordia: CopyEmojiMarkdown, CopyFileContents, CustomRPC, Dictionary,
+Made for Oxide: CopyEmojiMarkdown, CopyFileContents, CustomRPC, Dictionary,
 EmoteCloner, iLoveSpam, OnePingPerDM, PermissionsViewer, PlatformIndicators,
 ReplyTimestamp, ShowConnections, SpotifyShareCommands (`/track`, `/listening`),
 FriendInvites (`friend-invites`), FriendsSince

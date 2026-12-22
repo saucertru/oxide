@@ -1,4 +1,4 @@
-//! Rustcordia's scanner: finds places in Discord.exe from what the file itself
+//! Oxide's scanner: finds places in Discord.exe from what the file itself
 //! shows, with no list of addresses or byte patterns kept for any build.
 //!
 //! Discord's native client is a Rust program. Its read-only data holds the

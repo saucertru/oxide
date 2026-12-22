@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn finds_each_kind_of_install() {
-        let local = std::env::temp_dir().join(format!("rustcordia-find-{}", std::process::id()));
+        let local = std::env::temp_dir().join(format!("oxide-find-{}", std::process::id()));
         let _ = fs::remove_dir_all(&local);
         touch(local.join("DiscordPhoenix/app/Discord.exe"));
         touch(local.join("DiscordPhoenix/app/discord_media.exe"));

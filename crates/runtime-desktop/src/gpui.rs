@@ -558,7 +558,7 @@ impl Tab {
 
    pub(crate) const fn title(self) -> &'static str {
       match self {
-         Self::General => "Rustcordia",
+         Self::General => "Oxide",
          Self::Plugins => "Plugins",
          Self::Themes => "Themes",
          Self::Catalog => "Plugin Catalog",
@@ -997,7 +997,7 @@ fn confirm_repository(text: String) {
    let close_id = Arc::clone(&page_id);
    let body = format!(
       "Plugins from {text} run inside Discord as you: they can read your messages, send messages \
-       and change your account. Rustcordia does not review them.\n\nAdd it only if you trust whoever \
+       and change your account. Oxide does not review them.\n\nAdd it only if you trust whoever \
        runs it."
    );
    let id = crate::modal::open_page(PageModalSpec {
@@ -2522,7 +2522,7 @@ pub fn locate_select(ix: &crate::located::LazyIndex<'_>) {
    let found = match located {
       Ok(found) => found,
       Err(err) => {
-         log::warn!("desktop gpui: {err}, selects stay Rustcordia's");
+         log::warn!("desktop gpui: {err}, selects stay Oxide's");
          return;
       },
    };

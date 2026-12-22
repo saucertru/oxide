@@ -39,17 +39,17 @@ const SIZE: Vec2 = vec2(760.0, 500.0);
 const SIDE: f32 = 250.0;
 
 pub fn show(home: Home, settings: Settings, discord: Option<Discord>, fresh: bool) -> Result<()> {
-    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/rustcordia.png")).unwrap_or_default();
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/oxide.png")).unwrap_or_default();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size(SIZE).with_resizable(false).with_maximize_button(false).with_icon(icon),
         centered: true,
         ..Default::default()
     };
-    eframe::run_native("Rustcordia", options, Box::new(move |cc| {
+    eframe::run_native("Oxide", options, Box::new(move |cc| {
         dress(&cc.egui_ctx);
         Ok(Box::new(Window::new(home, settings, discord, fresh, &cc.egui_ctx)))
     }))
-    .map_err(|err| format!("Rustcordia couldn't open its window: {err}\n\nYou can still start Discord with: rustcordia.exe --").into())
+    .map_err(|err| format!("Oxide couldn't open its window: {err}\n\nYou can still start Discord with: oxide.exe --").into())
 }
 
 fn dress(ctx: &egui::Context) {
@@ -207,7 +207,7 @@ impl Window {
             Ok(match net::update(home, prerelease, progress)? {
                 Update::Current => "You have the newest version.".into(),
                 Update::Mod(_) => "Updated. Restart Discord to use it.".into(),
-                Update::Launcher => "Updated. Reopen Rustcordia to finish.".into(),
+                Update::Launcher => "Updated. Reopen Oxide to finish.".into(),
             })
         });
     }
@@ -268,9 +268,8 @@ impl Window {
     fn side(&mut self, ui: &mut Ui, rect: Rect) {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, SHADE);
-        // One flower grows past the corner of the panel, behind the name.
-        flower(&painter, pos2(rect.left() + 70.0, rect.top() + 92.0), 128.0, -0.25);
-        painter.text(pos2(rect.left() + 26.0, rect.top() + 284.0), Align2::LEFT_CENTER, "Rustcordia", title(34.0), CREAM);
+        bubble(&painter, pos2(rect.center().x, rect.top() + 116.0), 164.0, 1.0);
+        painter.text(pos2(rect.left() + 26.0, rect.top() + 284.0), Align2::LEFT_CENTER, "Oxide", title(34.0), CREAM);
         painter.text(pos2(rect.left() + 27.0, rect.top() + 314.0), Align2::LEFT_CENTER, "Plugins for Discord Phoenix", FontId::proportional(14.0), MIST);
         let links = Rect::from_min_max(pos2(rect.left() + 20.0, rect.bottom() - 170.0), pos2(rect.right() - 20.0, rect.bottom() - 16.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(links), |ui| {
@@ -329,7 +328,7 @@ impl Window {
             let why = if works {
                 "A newer supported Discord is out. Old ones expire, so get it soon."
             } else if self.discords.is_empty() {
-                "Rustcordia needs Discord's new app, and an account with access to it."
+                "Oxide needs Discord's new app, and an account with access to it."
             } else {
                 "The mod may not load on the versions you have."
             };
@@ -349,7 +348,7 @@ impl Window {
                 self.save();
             }
             // Always laid out, so ticking the box never moves the buttons.
-            let hint = if skip { "To come back, open Rustcordia Launcher from the Start Menu." } else { " " };
+            let hint = if skip { "To come back, open Oxide Launcher from the Start Menu." } else { " " };
             ui.label(RichText::new(hint).size(13.0).color(MIST));
             ui.add_space(4.0);
             let ready = self.picked.is_some() && !busy;
@@ -399,12 +398,12 @@ impl Window {
             }
         }
         if self.confirm_uninstall {
-            match question(ctx, "Uninstall Rustcordia?", "Discord stays, and so do your plugin settings.", "Uninstall") {
+            match question(ctx, "Uninstall Oxide?", "Discord stays, and so do your plugin settings.", "Uninstall") {
                 Some(true) => {
                     self.confirm_uninstall = false;
                     match launch::uninstall(&self.home, self.picked.as_ref()) {
                         Ok(()) => {
-                            win::inform("Rustcordia is uninstalled. Discord itself wasn't changed.");
+                            win::inform("Oxide is uninstalled. Discord itself wasn't changed.");
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                         Err(err) => self.shared().news = Some((err.to_string(), false)),
@@ -421,30 +420,43 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
     shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The Bloom logo: five wide, notched petals around a pale throat.
-fn flower(painter: &egui::Painter, at: Pos2, size: f32, turn: f32) {
-    for petal in 0..5 {
-        let angle = turn + petal as f32 * TAU / 5.0;
-        let (sin, cos) = angle.sin_cos();
-        let place = |x: f32, y: f32| at + size * vec2(x * cos - y * sin, x * sin + y * cos);
-        let curve = |points: [(f32, f32); 4]| CubicBezierShape::from_points_stroke(points.map(|(x, y)| place(x, y)), false, Color32::TRANSPARENT, Stroke::NONE).flatten(Some(0.2));
-        let mut edge = curve([(0.0, -0.1), (-0.5, -0.32), (-0.56, -1.06), (0.0, -0.95)]);
-        edge.extend(curve([(0.0, -0.95), (0.56, -1.06), (0.5, -0.32), (0.0, -0.1)]));
-        // Each half is convex seen from the middle of the petal, so a fan of
-        // triangles from there fills the notch correctly.
-        let fill = if petal % 2 == 0 { PETAL } else { PETAL_LIT };
-        let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(place(0.0, -0.55), fill);
-        for &point in &edge {
-            mesh.colored_vertex(point, fill);
-        }
-        for next in 1..edge.len() as u32 {
-            mesh.add_triangle(0, next, next + 1);
-        }
-        painter.add(Shape::mesh(mesh));
-        painter.add(Shape::closed_line(edge, Stroke::new(size * 0.03, SHADE)));
+/// The logo: a round chat bubble with an O in it, drawn as `scripts/make-brand.py` draws it. `at`
+/// is the middle of the O and `size` the bubble's width. `part` of the O is lit, clockwise from the
+/// top.
+fn bubble(painter: &egui::Painter, at: Pos2, size: f32, part: f32) {
+    let unit = size / 86.0;
+    let place = |x: f32, y: f32| at + unit * vec2(x - 50.0, y - 46.0);
+    let curve = |points: [(f32, f32); 4]| CubicBezierShape::from_points_stroke(points.map(|(x, y)| place(x, y)), false, Color32::TRANSPARENT, Stroke::NONE).flatten(Some(0.2));
+    // The tail curves inward on one side, so it is a fan of triangles from inside the circle.
+    let mut edge = curve([(12.0, 60.0), (15.0, 71.0), (14.0, 82.0), (8.5, 90.5)]);
+    edge.extend(curve([(8.5, 90.5), (6.5, 94.0), (9.0, 97.0), (13.0, 96.3)]));
+    edge.extend(curve([(13.0, 96.3), (24.0, 94.5), (33.0, 91.0), (41.0, 86.0)]));
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(place(28.0, 76.0), PETAL);
+    for &point in &edge {
+        mesh.colored_vertex(point, PETAL);
     }
-    painter.circle(at, size * 0.17, POLLEN, Stroke::new(size * 0.03, SHADE));
+    for next in 1..edge.len() as u32 {
+        mesh.add_triangle(0, next, next + 1);
+    }
+    painter.add(Shape::mesh(mesh));
+    // Meshes have hard edges; a hairline smooths them.
+    painter.add(Shape::line(edge, Stroke::new(1.0, PETAL)));
+    painter.circle_filled(at, unit * 43.0, PETAL);
+    let (radius, width) = (unit * 19.5, unit * 12.0);
+    if part >= 1.0 {
+        painter.circle_stroke(at, radius, Stroke::new(width, CREAM));
+        return;
+    }
+    painter.circle_stroke(at, radius, Stroke::new(width, PETAL_LIT));
+    if part > 0.0 {
+        let steps = (96.0 * part).ceil() as u32;
+        let arc = (0..=steps).map(|step| {
+            let (sin, cos) = (step as f32 / steps as f32 * part * TAU).sin_cos();
+            at + radius * vec2(sin, -cos)
+        });
+        painter.add(Shape::line(arc.collect(), Stroke::new(width, CREAM)));
+    }
 }
 
 fn card(ui: &mut Ui, discord: &Discord, picked: bool, supported: Option<bool>, enabled: bool) -> egui::Response {

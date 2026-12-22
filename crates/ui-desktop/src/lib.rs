@@ -139,7 +139,7 @@ impl TrayAction {
          Self::CopyUrl => {
             let url = (config.devtools_url)();
             if copy(&url).is_ok() {
-               Os::notify("Rustcordia", &format!("Copied {url}"));
+               Os::notify("Oxide", &format!("Copied {url}"));
             }
          },
          Self::OpenPlugins => {
@@ -385,17 +385,17 @@ pub struct Pick {
 
 impl Pick {
    pub const PLUGIN: Self = Self {
-      title:      "Install Rustcordia Plugin (.js, .wasm)",
-      label:      "Rustcordia Plugins",
+      title:      "Install Oxide Plugin (.js, .wasm)",
+      label:      "Oxide Plugins",
       extensions: &["js", "wasm"],
    };
    pub const THEME: Self = Self {
-      title:      "Import Rustcordia Theme (.css, .json)",
+      title:      "Import Oxide Theme (.css, .json)",
       label:      "Themes",
       extensions: &["css", "json"],
    };
    pub const PLUGIN_LIST: Self = Self {
-      title:      "Import Rustcordia Plugin List (.json)",
+      title:      "Import Oxide Plugin List (.json)",
       label:      "Plugin Lists",
       extensions: &["json"],
    };
@@ -588,7 +588,7 @@ pub fn progress(progress: &Progress<'_>) -> bool {
 pub fn toast(message: &str) {
    log::info!("[toast] {message}");
    if !in_app(message, None) {
-      Os::notify("Rustcordia", message);
+      Os::notify("Oxide", message);
    }
 }
 
@@ -604,7 +604,7 @@ pub fn notify(title: &str, body: Option<&str>) {
       _ => {
          log::info!("[notify] {title}");
          if !in_app(title, None) {
-            Os::notify("Rustcordia", title);
+            Os::notify("Oxide", title);
          }
       },
    }
@@ -632,7 +632,7 @@ mod tests {
 
    #[test]
    fn dashboard_html_is_embedded() {
-      assert!(DASHBOARD_HTML.contains("<title>Rustcordia"));
+      assert!(DASHBOARD_HTML.contains("<title>Oxide"));
       assert!(DASHBOARD_HTML.contains("/eval"));
       assert!(DASHBOARD_HTML.contains("/logs"));
    }

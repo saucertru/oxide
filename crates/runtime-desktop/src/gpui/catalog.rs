@@ -181,7 +181,7 @@ fn official_items(b: &Builder, root: RawDiv) -> (RawDiv, Vec<Listed>) {
             message,
             b.text_block(
                "Fetching catalog...",
-               "Loading Rustcordia's plugins from GitHub.",
+               "Loading Oxide's plugins from GitHub.",
             ),
          );
          (b.push_div(root, message), Vec::new())
@@ -214,7 +214,7 @@ fn repositories(b: &Builder, added: &[Repo]) -> RawDiv {
       card,
       b.text_block(
          "Plugin Repositories",
-         "Rustcordia does not review plugins from these. Install only from people you trust.",
+         "Oxide does not review plugins from these. Install only from people you trust.",
       ),
    );
    for (index, repo) in added.iter().enumerate() {

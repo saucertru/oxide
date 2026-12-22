@@ -1,11 +1,11 @@
 //! `try-plugins <folder>`: loads and starts every plugin in a folder, and says which ones run on
-//! Rustcordia's engine and which missing functions they reached for.
+//! Oxide's engine and which missing functions they reached for.
 
 use std::collections::BTreeMap;
 
 fn main() {
     let dir = std::env::args().nth(1).expect("usage: try-plugins <folder of .wasm plugins>");
-    let runner = rustcordia_host::Runner::new().expect("starting the engine");
+    let runner = oxide_host::Runner::new().expect("starting the engine");
     let mut wanted: BTreeMap<String, usize> = BTreeMap::new();
     let (mut started, mut total) = (0, 0);
     let mut files: Vec<_> = std::fs::read_dir(&dir).expect("reading the folder").flatten().map(|entry| entry.path()).collect();

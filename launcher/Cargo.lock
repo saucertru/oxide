@@ -1522,6 +1522,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxide"
+version = "0.1.0"
+dependencies = [
+ "brotli-decompressor",
+ "eframe",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tar",
+ "ureq",
+ "windows",
+ "winreg",
+ "winresource",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1745,22 +1761,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
-]
-
-[[package]]
-name = "rustcordia"
-version = "0.1.0"
-dependencies = [
- "brotli-decompressor",
- "eframe",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "ureq",
- "windows",
- "winreg",
- "winresource",
 ]
 
 [[package]]

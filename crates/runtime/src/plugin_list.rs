@@ -87,9 +87,9 @@ pub enum ListError {
    NotStarted,
    #[error("the file is over 1 MiB, not a plugin list")]
    TooLarge,
-   #[error("not a Rustcordia plugin list: {0}")]
+   #[error("not an Oxide plugin list: {0}")]
    Json(serde_json::Error),
-   #[error("the list is format {0}, update Rustcordia to import it")]
+   #[error("the list is format {0}, update Oxide to import it")]
    Newer(u32),
 }
 
@@ -280,7 +280,7 @@ fn confirmed(count: usize, install: &[&crate::update::Listed]) -> bool {
          .map(|item| item.name.as_str())
          .collect::<Vec<_>>()
          .join(", ");
-      message = format!("{message} Installs {names} from Rustcordia's catalog.");
+      message = format!("{message} Installs {names} from Oxide's catalog.");
    }
    let choices = [
       ChoiceSpec::new("Import", false),

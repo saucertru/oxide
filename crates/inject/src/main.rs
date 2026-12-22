@@ -100,9 +100,9 @@ mod windows {
    }
 
    const LAUNCHER_ASSET: &str = if cfg!(target_arch = "aarch64") {
-      "rustcordia-windows-aarch64.exe"
+      "oxide-windows-aarch64.exe"
    } else {
-      "rustcordia-windows-x86_64.exe"
+      "oxide-windows-x86_64.exe"
    };
    const SITE: &str = "https://github.com/saucertru/rustcordia/releases/latest/download";
    /// The released launchers. Google Safe Browsing flagged the whole site for
@@ -193,9 +193,9 @@ mod windows {
    /// points it at a local server for testing; anything else must be https,
    /// since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
-      let site = env::var("RUSTCORDIA_SITE").unwrap_or_else(|_| SITE.to_owned());
+      let site = env::var("OXIDE_SITE").unwrap_or_else(|_| SITE.to_owned());
       if !site_allowed(&site) {
-         misstep::bail!("RUSTCORDIA_SITE must be https:// or a localhost server, not {site}");
+         misstep::bail!("OXIDE_SITE must be https:// or a localhost server, not {site}");
       }
       Ok(site.trim_end_matches('/').to_owned())
    }
@@ -229,7 +229,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Rustcordia").as_ptr(),
+            wide("Oxide").as_ptr(),
             icon,
          )
       };
@@ -258,7 +258,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Rustcordia").as_ptr(),
+            wide("Oxide").as_ptr(),
             0x24,
          ) == 6
       }
@@ -432,12 +432,12 @@ mod windows {
    }
 
    /// Set for the launcher a self-update starts, so it doesn't update again.
-   const SELF_UPDATED: &str = "RUSTCORDIA_SELF_UPDATED";
+   const SELF_UPDATED: &str = "OXIDE_SELF_UPDATED";
    /// Picks the update channel like `--channel`.
-   const CHANNEL_VAR: &str = "RUSTCORDIA_CHANNEL";
+   const CHANNEL_VAR: &str = "OXIDE_CHANNEL";
    /// Picks the Discord install like `--discord`. Discord inherits it, so
    /// every restart through the launcher starts the same install.
-   const DISCORD_VAR: &str = "RUSTCORDIA_DISCORD";
+   const DISCORD_VAR: &str = "OXIDE_DISCORD";
 
    /// Where the launcher takes Sunbird from, as `crates/runtime/src/update.rs`
    /// names them in `launcher.conf`.
@@ -737,9 +737,9 @@ mod windows {
          })
          .collect();
       let picked = command_links(
-         "Which Discord should Rustcordia start?",
-         "Rustcordia found more than one Discord Phoenix install and starts the one you pick from \
-          now on. Run the Rustcordia installer again to switch.",
+         "Which Discord should Oxide start?",
+         "Oxide found more than one Discord Phoenix install and starts the one you pick from \
+          now on. Run the Oxide installer again to switch.",
          &labels,
       );
       match picked {
@@ -748,8 +748,8 @@ mod windows {
          Choice::NoDialog => {
             let index = apps.iter().position(|app| app == default).unwrap_or(0);
             inform(&format!(
-               "Rustcordia found {} Discord Phoenix installs and starts the one in {}.\n\nRun the \
-                Rustcordia installer with --discord <folder> to start another.",
+               "Oxide found {} Discord Phoenix installs and starts the one in {}.\n\nRun the \
+                Oxide installer with --discord <folder> to start another.",
                apps.len(),
                apps[index].display()
             ));
@@ -779,7 +779,7 @@ mod windows {
          .zip(FIRST..)
          .map(|(text, id)| TaskButton { id, text: text.as_ptr() })
          .collect();
-      let (title, instruction, content) = (wide("Rustcordia"), wide(instruction), wide(content));
+      let (title, instruction, content) = (wide("Oxide"), wide(instruction), wide(content));
       let config = TaskConfig {
          // `TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS`.
          flags: 0x18,
@@ -856,7 +856,7 @@ mod windows {
       let Some(show) = task_dialog() else {
          return false;
       };
-      let (title, instruction) = (wide("Rustcordia"), wide(instruction));
+      let (title, instruction) = (wide("Oxide"), wide(instruction));
       // As wide as the lines that replace it, which keep its size.
       let content = wide(opening);
       let config = TaskConfig {
@@ -966,7 +966,7 @@ mod windows {
 
    fn named_channel(name: &str) -> misstep::Result<Channel> {
       Channel::parse(name).with_context(|| {
-         format!("There is no Rustcordia channel named {name:?}. Use stable or prerelease.")
+         format!("There is no Oxide channel named {name:?}. Use stable or prerelease.")
       })
    }
 
@@ -974,7 +974,7 @@ mod windows {
    /// settings write (`crates/runtime-desktop/src/config.rs`).
    fn conf_path(local: &Path, app: &Path) -> PathBuf {
       crate::discord::data_dir(local, app)
-         .join("rustcordia")
+         .join("oxide")
          .join("launcher.conf")
    }
 
@@ -987,7 +987,7 @@ mod windows {
          Err(err) if err.kind() == io::ErrorKind::NotFound => String::new(),
          // Saving would drop the file's other settings unseen.
          Err(err) if asked.is_some() => {
-            misstep::bail!("Rustcordia couldn't read {}: {err}", path.display());
+            misstep::bail!("Oxide couldn't read {}: {err}", path.display());
          },
          Err(_) => return Ok(Channel::default()),
       };
@@ -1000,7 +1000,7 @@ mod windows {
          fs::create_dir_all(path.parent().unwrap_or(local))
             .and_then(|()| fs::write(&fresh, with_channel(&conf, asked)))
             .and_then(|()| fs::rename(&fresh, &path))
-            .with_context(|| format!("Rustcordia couldn't save its channel in {}.", path.display()))?;
+            .with_context(|| format!("Oxide couldn't save its channel in {}.", path.display()))?;
       }
       Ok(asked)
    }
@@ -1032,7 +1032,7 @@ mod windows {
          .filter(|dir| !dir.is_empty())
          .map(PathBuf::from)
          .context("Windows didn't say where your AppData folder is (LOCALAPPDATA is unset).")?;
-      let home = local.join("Rustcordia");
+      let home = local.join("Oxide");
       let (self_updated, channel_var) = take_env();
       let mut args = env::args_os().skip(1).peekable();
       if let Some(pid) = wait_pid(&mut args)? {
@@ -1049,7 +1049,7 @@ mod windows {
       }
       let args: Vec<OsString> = args.collect();
       let installing =
-         !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("rustcordia.exe"));
+         !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("oxide.exe"));
       let mut args = args.into_iter().peekable();
       let Some(app) = discord_app(&local, &home, asked_app, installing, asked)? else {
          return Ok(());
@@ -1072,7 +1072,7 @@ mod windows {
       let launcher = if explicit.is_some() {
          env::current_exe()?
       } else {
-         home.join("rustcordia.exe")
+         home.join("oxide.exe")
       };
       let dll = if let Some(path) = &explicit {
          PathBuf::from(path)
@@ -1083,7 +1083,7 @@ mod windows {
       };
       let dll = dll
          .canonicalize()
-         .context("Rustcordia couldn't find its phoenix.dll. Open Rustcordia again to download it.")?;
+         .context("Oxide couldn't find its phoenix.dll. Open Oxide again to download it.")?;
       args.next_if(|arg| arg == "--");
       let args: Vec<OsString> = args.collect();
 
@@ -1095,13 +1095,13 @@ mod windows {
          let with_sunbird = open.iter().any(|&(_, pid)| has_module(pid, dll_name));
          let restart = if no_runtime {
             ask(
-               "Discord is already running.\n\nRestart it without the Rustcordia plugin runtime? A \
+               "Discord is already running.\n\nRestart it without the Oxide plugin runtime? A \
                 call you are in will end.",
             )
          } else {
             !with_sunbird
                && ask(
-                  "Discord is already running without Rustcordia.\n\nRestart it with Rustcordia? A call \
+                  "Discord is already running without Oxide.\n\nRestart it with Oxide? A call \
                    you are in will end.",
                )
          };
@@ -1135,7 +1135,7 @@ mod windows {
       let exe = crate::discord::client(&app).unwrap_or(exe);
       set_restart_env(&launcher, explicit.as_ref().map(|_| dll.as_path()), no_runtime);
       launch(&exe, &app, &dll, &args).context(
-         "Rustcordia couldn't start Discord. If an antivirus blocked it, allow Rustcordia and open it \
+         "Oxide couldn't start Discord. If an antivirus blocked it, allow Oxide and open it \
           again.",
       )
    }
@@ -1170,8 +1170,8 @@ mod windows {
       let builds = crate::install::builds(pins.as_deref(), PLATFORM);
       let Some(first) = builds.first() else {
          misstep::bail!(
-            "Rustcordia couldn't list Discord's builds, so Discord wasn't installed.\n\nCheck your \
-             internet connection, then open Rustcordia again."
+            "Oxide couldn't list Discord's builds, so Discord wasn't installed.\n\nCheck your \
+             internet connection, then open Oxide again."
          );
       };
       let labels: Vec<String> = builds
@@ -1181,7 +1181,7 @@ mod windows {
       let content = installed.as_ref().map_or_else(
          || {
             format!(
-               "Discord Phoenix isn't installed. Rustcordia downloads the build you pick from \
+               "Discord Phoenix isn't installed. Oxide downloads the build you pick from \
                 Discord's servers into {}.",
                app.display()
             )
@@ -1193,7 +1193,7 @@ mod windows {
             )
          },
       );
-      let picked = match command_links("Which Discord should Rustcordia install?", &content, &labels) {
+      let picked = match command_links("Which Discord should Oxide install?", &content, &labels) {
          Choice::Picked(index) => index,
          Choice::Declined => return Ok(None),
          Choice::NoDialog => {
@@ -1209,7 +1209,7 @@ mod windows {
       };
       let package = &builds[picked].package;
       let version = &package.version;
-      let work = app.with_file_name("app.rustcordia-install");
+      let work = app.with_file_name("app.oxide-install");
       let staged = progress(
          &format!("Installing Discord {version}"),
          "Asking Discord's servers for the package...",
@@ -1219,15 +1219,15 @@ mod windows {
          None => Ok(false),
          Some(Err(err)) => {
             Err(err.context(format!(
-               "Rustcordia couldn't download Discord {version}.\n\nCheck your internet connection, \
-                then open Rustcordia again."
+               "Oxide couldn't download Discord {version}.\n\nCheck your internet connection, \
+                then open Oxide again."
             )))
          },
          Some(Ok(staged)) => {
             (|| -> misstep::Result<bool> {
                crate::install::replace(&staged, &app, &work.join("old")).with_context(|| {
                   format!(
-                     "Rustcordia couldn't put Discord {version} in {}. Quit Discord, then try again.",
+                     "Oxide couldn't put Discord {version} in {}. Quit Discord, then try again.",
                      app.display()
                   )
                })?;
@@ -1260,7 +1260,7 @@ mod windows {
             });
             (
                format!("Discord {version} (recommended)"),
-               format!("The build Rustcordia is tested with{size}"),
+               format!("The build Oxide is tested with{size}"),
             )
          },
          crate::install::Source::Latest(channel) => {
@@ -1283,12 +1283,12 @@ mod windows {
       }
       if crate::discord::client(app).is_some() {
          misstep::bail!(
-            "{} holds the Electron Discord app. Rustcordia runs on Discord Phoenix only.",
+            "{} holds the Electron Discord app. Oxide runs on Discord Phoenix only.",
             app.display()
          );
       }
       misstep::bail!(
-         "Discord Phoenix is not installed in {}. Install it first, then open Rustcordia again.",
+         "Discord Phoenix is not installed in {}. Install it first, then open Oxide again.",
          app.display()
       );
    }
@@ -1306,10 +1306,10 @@ mod windows {
       // SAFETY: the launcher is single-threaded. Discord and its restart helper
       // inherit these settings with the rest of the environment.
       unsafe {
-         env::set_var("RUSTCORDIA_RESTART_EXE", launcher);
-         env::set_var("RUSTCORDIA_RESTART_ARGS", OsString::from_wide(&restart_args));
+         env::set_var("OXIDE_RESTART_EXE", launcher);
+         env::set_var("OXIDE_RESTART_ARGS", OsString::from_wide(&restart_args));
          if no_runtime {
-            env::set_var("RUSTCORDIA_GATE_ONLY", "1");
+            env::set_var("OXIDE_GATE_ONLY", "1");
          }
       }
    }
@@ -1431,14 +1431,14 @@ mod windows {
    ) -> misstep::Result<Option<PathBuf>> {
       let channel = channel(local, app, asked)?;
       fs::create_dir_all(home)?;
-      let launcher = home.join("rustcordia.exe");
+      let launcher = home.join("oxide.exe");
       // What the last self-update moved aside, once that launcher exited.
-      let _ = fs::remove_file(home.join("rustcordia.exe.old"));
+      let _ = fs::remove_file(home.join("oxide.exe.old"));
       let me = env::current_exe()?;
       let copied = !same_file(&me, &launcher);
       if copied {
          fs::copy(&me, &launcher).with_context(|| {
-            format!("Rustcordia couldn't install itself into {}.", home.display())
+            format!("Oxide couldn't install itself into {}.", home.display())
          })?;
          // Missing shortcuts never stop Discord from starting, and a shortcut
          // the user deleted stays deleted until they run the installer again.
@@ -1527,8 +1527,8 @@ mod windows {
          Ok(false) => Ok(None),
          Err(err) if !dll.is_file() => {
             Err(err.context(
-               "Rustcordia couldn't download its files, so Discord wasn't started.\n\nCheck your \
-                internet connection, then open Rustcordia again. A Wi-Fi sign-in page, an \
+               "Oxide couldn't download its files, so Discord wasn't started.\n\nCheck your \
+                internet connection, then open Oxide again. A Wi-Fi sign-in page, an \
                 antivirus, or a DNS or web filter can also block the download.",
             ))
          },
@@ -1650,10 +1650,10 @@ mod windows {
       if crc32fast::hash(&fs::read(launcher)?) == expected {
          return Ok(false);
       }
-      let fresh = launcher.with_file_name(format!("rustcordia.exe.{}.new", std::process::id()));
-      let installed = download(url, &fresh, "Downloading the Rustcordia update", 1).and_then(|()| {
+      let fresh = launcher.with_file_name(format!("oxide.exe.{}.new", std::process::id()));
+      let installed = download(url, &fresh, "Downloading the Oxide update", 1).and_then(|()| {
          if !is_launcher(&fs::read(&fresh)?, expected) {
-            misstep::bail!("the downloaded rustcordia.exe is not the one version.json lists");
+            misstep::bail!("the downloaded oxide.exe is not the one version.json lists");
          }
          Ok(replace(launcher, &fresh)?)
       });
@@ -1869,14 +1869,14 @@ mod windows {
          .and_then(crate::discord::app_in)
          .or_else(|| saved_app(home))
          .unwrap_or_else(|| default_app(local));
-      let _ = crate::shortcuts::sync(&app, &home.join("rustcordia.exe"), true);
+      let _ = crate::shortcuts::sync(&app, &home.join("oxide.exe"), true);
       // SAFETY: both strings are NUL-terminated and outlive the call. A
       // value that isn't there is not an error worth reporting.
       unsafe {
          RegDeleteKeyValueW(
             HKEY_CURRENT_USER,
             wide(r"Software\Microsoft\Windows\CurrentVersion\Run").as_ptr(),
-            wide("Rustcordia").as_ptr(),
+            wide("Oxide").as_ptr(),
          );
       }
       match fs::remove_dir_all(home) {
@@ -1887,7 +1887,7 @@ mod windows {
                home.display()
             ));
          },
-         _ => inform("Rustcordia is uninstalled. Discord itself was not changed."),
+         _ => inform("Oxide is uninstalled. Discord itself was not changed."),
       }
    }
 
@@ -1919,21 +1919,21 @@ mod windows {
 
       #[test]
       fn reads_listed_crcs() {
-         const EXE: &str = "rustcordia-windows-x86_64.exe";
+         const EXE: &str = "oxide-windows-x86_64.exe";
          const DLL: &str = "phoenix-windows-x86_64.dll";
          let manifest = "{\n  \"loader\": \"1\",\n  \"loader_crcs\": {\n    \
                          \"phoenix-windows-x86_64.dll\": 169525743\n  },\n  \
                          \"launcher_crcs\": {\n    \"sunbird-linux.sh\": 7,\n    \
-                         \"rustcordia-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
+                         \"oxide-windows-x86_64.exe\": 3735928559\n  },\n  \"plugins\": {}\n}";
          assert_eq!(super::listed_crc(manifest, EXE), Some(0xDEAD_BEEF));
          assert_eq!(super::listed_crc(manifest, DLL), Some(169_525_743));
          assert_eq!(super::listed_crc("{\"loader\": \"1\"}", DLL), None);
-         assert_eq!(super::listed_crc("{\"rustcordia-windows-x86_64.exe\": \"x\"}", EXE), None);
+         assert_eq!(super::listed_crc("{\"oxide-windows-x86_64.exe\": \"x\"}", EXE), None);
       }
 
       #[test]
       fn installs_what_the_download_holds() {
-         let dir = std::env::temp_dir().join(format!("rustcordia-zip-{}", std::process::id()));
+         let dir = std::env::temp_dir().join(format!("oxide-zip-{}", std::process::id()));
          let (zip, home, plugins) = (dir.join("zip"), dir.join("home"), dir.join("data/plugins"));
          std::fs::create_dir_all(zip.join("plugins")).unwrap();
          std::fs::create_dir_all(&home).unwrap();
@@ -2009,10 +2009,10 @@ mod windows {
             Err(std::io::Error::other("HTTP 404")).context("fetching version.json")?;
             Ok(())
          }
-         let err = download().context("Rustcordia couldn't download its files.").unwrap_err();
+         let err = download().context("Oxide couldn't download its files.").unwrap_err();
          assert_eq!(
             super::describe(&err),
-            "Rustcordia couldn't download its files.\n\nDetails: fetching version.json: HTTP 404"
+            "Oxide couldn't download its files.\n\nDetails: fetching version.json: HTTP 404"
          );
          let bare: misstep::Report = std::io::Error::other("no context").into();
          assert_eq!(super::describe(&bare), "no context");
@@ -2034,13 +2034,13 @@ mod windows {
          let dir = std::env::temp_dir().join(format!("sunbird-replace-{}", std::process::id()));
          let _ = std::fs::remove_dir_all(&dir);
          std::fs::create_dir_all(&dir).unwrap();
-         let dest = dir.join("rustcordia.exe");
-         let fresh = dir.join("rustcordia.exe.1.new");
+         let dest = dir.join("oxide.exe");
+         let fresh = dir.join("oxide.exe.1.new");
          std::fs::write(&dest, "old").unwrap();
          std::fs::write(&fresh, "new").unwrap();
          super::replace(&dest, &fresh).unwrap();
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");
-         assert!(!fresh.exists() && !dir.join("rustcordia.exe.old").exists());
+         assert!(!fresh.exists() && !dir.join("oxide.exe.old").exists());
          // Without a fresh file it fails, and the current one goes back.
          assert!(super::replace(&dest, &fresh).is_err());
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");

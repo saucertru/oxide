@@ -1,14 +1,14 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
-//! Rustcordia's launcher.
+//! Oxide's launcher.
 //!
-//! `rustcordia.exe` shows the window, unless it is told to skip it.
+//! `oxide.exe` shows the window, unless it is told to skip it.
 //!
 //! - `--window` always shows it.
 //! - `--no-runtime` starts Discord without the mod.
 //! - `--discord <folder>` picks the Discord to start.
 //! - `--wait-pid <id>` waits for that process to close first.
 //! - `--install` installs from the folder it is in, for the setup program.
-//! - `--uninstall` removes Rustcordia.
+//! - `--uninstall` removes Oxide.
 //! - Everything else, or everything after `--`, goes to Discord, and starts it
 //!   without the window.
 
@@ -80,7 +80,7 @@ fn run() -> Result<()> {
     let home = home::Home::locate()?;
     let me = std::env::current_exe()?;
     if setup::packed(&me).is_some() {
-        // RustcordiaSetup.exe. `--install` or `/S` installs without the window.
+        // OxideSetup.exe. `--install` or `/S` installs without the window.
         if args.install || std::env::args_os().any(|arg| arg == "/S") {
             return setup::install(&home, &me, &|_| {});
         }
@@ -88,9 +88,9 @@ fn run() -> Result<()> {
     }
     let mut settings = home.settings();
     if args.uninstall {
-        if win::ask("Uninstall Rustcordia? Discord itself stays, and so do your plugin settings.") {
+        if win::ask("Uninstall Oxide? Discord itself stays, and so do your plugin settings.") {
             launch::uninstall(&home, launch::choose(&home, &settings, args.discord.as_ref()).as_ref())?;
-            win::inform("Rustcordia is uninstalled. Discord itself wasn't changed.");
+            win::inform("Oxide is uninstalled. Discord itself wasn't changed.");
         }
         return Ok(());
     }

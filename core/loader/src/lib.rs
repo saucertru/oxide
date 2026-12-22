@@ -1,13 +1,13 @@
-//! `rustcordia.dll`, Rustcordia's own entry into Discord. The launcher loads it
+//! `oxide.dll`, Oxide's own entry into Discord. The launcher loads it
 //! into Discord before Discord's first instruction runs. It writes a line to
-//! Rustcordia's core log and then has Discord's main thread load the parts of
-//! Rustcordia that are not ours yet (`phoenix.dll`, from Sunbird) right after
+//! Oxide's core log and then has Discord's main thread load the parts of
+//! Oxide that are not ours yet (`phoenix.dll`, from Sunbird) right after
 //! it, so they still start before Discord does.
 //!
 //! As our own parts replace those, they move in here, and the last step drops
 //! `phoenix.dll`.
 //!
-//! Set `RUSTCORDIA_CORE_ONLY=1` to start Discord with only this DLL, as a test
+//! Set `OXIDE_CORE_ONLY=1` to start Discord with only this DLL, as a test
 //! that ours loads on its own.
 
 #![cfg(windows)]
@@ -50,9 +50,9 @@ use windows_sys::Win32::{
 /// The launcher reads this to tell which loader a file is.
 #[used]
 #[unsafe(no_mangle)]
-pub static RUSTCORDIA_CORE: [u8; 32] = *b"rustcordia-core:0.1.0;\0\0\0\0\0\0\0\0\0\0";
+pub static OXIDE_CORE: [u8; 32] = *b"oxide-core:0.1.0;\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 
-/// The parts of Rustcordia still Sunbird's, beside this DLL.
+/// The parts of Oxide still Sunbird's, beside this DLL.
 const NOT_OURS_YET: &str = "phoenix.dll";
 
 fn module_path(module: HMODULE) -> Option<PathBuf> {
@@ -64,7 +64,7 @@ fn module_path(module: HMODULE) -> Option<PathBuf> {
 
 fn log(line: &str) {
    let Some(local) = std::env::var_os("LOCALAPPDATA") else { return };
-   let dir = Path::new(&local).join("Rustcordia").join("logs");
+   let dir = Path::new(&local).join("Oxide").join("logs");
    let _ = std::fs::create_dir_all(&dir);
    let Ok(mut file) = OpenOptions::new().create(true).append(true).open(dir.join("core.log")) else {
       return;
@@ -97,9 +97,9 @@ fn load_next(dll: &Path) -> bool {
 fn start(module: HMODULE) {
    let Some(me) = module_path(module) else { return };
    let exe = module_path(std::ptr::null_mut()).unwrap_or_default();
-   log(&format!("rustcordia.dll 0.1.0 started in {}", exe.display()));
-   if std::env::var_os("RUSTCORDIA_CORE_ONLY").is_some_and(|value| value == "1") {
-      log("RUSTCORDIA_CORE_ONLY is set: running without phoenix.dll");
+   log(&format!("oxide.dll 0.1.0 started in {}", exe.display()));
+   if std::env::var_os("OXIDE_CORE_ONLY").is_some_and(|value| value == "1") {
+      log("OXIDE_CORE_ONLY is set: running without phoenix.dll");
       return;
    }
    let rest = me.with_file_name(NOT_OURS_YET);

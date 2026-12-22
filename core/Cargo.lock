@@ -3,14 +3,14 @@
 version = 4
 
 [[package]]
-name = "rc-loader"
+name = "ox-loader"
 version = "0.1.0"
 dependencies = [
  "windows-sys",
 ]
 
 [[package]]
-name = "rc-scan"
+name = "ox-scan"
 version = "0.1.0"
 
 [[package]]

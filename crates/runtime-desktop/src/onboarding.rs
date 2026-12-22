@@ -89,25 +89,25 @@ fn spec() -> PageModalSpec {
          }
       };
    PageModalSpec {
-      title:    "Welcome to Rustcordia".to_owned(),
+      title:    "Welcome to Oxide".to_owned(),
       sections: vec![
          ModalSection::Text {
             title: None,
-            text:  "Rustcordia is running inside Discord. Choose how it starts; you can change this \
-                    any time in User Settings -> Rustcordia -> General."
+            text:  "Oxide is running inside Discord. Choose how it starts; you can change this \
+                    any time in User Settings -> Oxide -> General."
                .to_owned(),
          },
          switch(
             "sunbird-onboard-auto-start",
-            "Start Rustcordia on login",
-            "Open Discord with Rustcordia when you sign in to your computer.",
+            "Start Oxide on login",
+            "Open Discord with Oxide when you sign in to your computer.",
             config.auto_start,
             |config, on| config.auto_start = on,
          ),
          switch(
             "sunbird-onboard-auto-update",
-            "Auto-update Rustcordia on launch",
-            "Download the newest Rustcordia loader each time the launcher starts Discord.",
+            "Auto-update Oxide on launch",
+            "Download the newest Oxide loader each time the launcher starts Discord.",
             config.auto_update,
             |config, on| config.auto_update = on,
          ),

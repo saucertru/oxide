@@ -4,29 +4,29 @@
     python3 scripts/release.py <loader dll> <launcher exe> <plugins dir> <plugins.jsonl> <out dir>
 
 `plugins.jsonl` is what `plugin-pack` prints. <out dir> gets the files the launcher and the in-app
-updater download, all flat, plus RustcordiaSetup.exe (needs `pip install brotli`) and
-Rustcordia-windows.zip for people to install from.
+updater download, all flat, plus OxideSetup.exe (needs `pip install brotli`) and
+Oxide-windows.zip for people to install from.
 """
 import hashlib, io, json, pathlib, re, shutil, struct, sys, tarfile, zipfile, zlib
 
 import brotli
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DLL, EXE = "phoenix-windows-x86_64.dll", "rustcordia-windows-x86_64.exe"
+DLL, EXE = "phoenix-windows-x86_64.dll", "oxide-windows-x86_64.exe"
 STARTER = ["mock-text"]  # installed on first start; the rest wait in the catalog
 
-README = """RUSTCORDIA FOR WINDOWS
+README = """OXIDE FOR WINDOWS
 
 1. You need Discord Phoenix first (Discord's new app, Settings > Phoenix).
 2. Extract this whole zip. Don't run it from inside the zip.
 3. Quit Discord fully, including the tray icon.
-4. Run rustcordia.exe. Windows may warn that it doesn't know the app.
+4. Run oxide.exe. Windows may warn that it doesn't know the app.
 5. Pick a Discord marked "Supported" and press Start Discord. If you don't
    have one, the window can get it for you.
-6. In Discord, open User Settings and look for "Rustcordia Settings".
+6. In Discord, open User Settings and look for "Oxide Settings".
 
 For more plugins, press More plugins in the window. Install one in Discord with
-Rustcordia Settings > Plugins > install from a file.
+Oxide Settings > Plugins > install from a file.
 
 Client mods are against Discord's Terms of Service. Try it on an alt first.
 
@@ -80,9 +80,9 @@ def main(dll, exe, plugins, listed, out):
     })
     shutil.copy(ROOT / "web/discord.json", out)
 
-    with zipfile.ZipFile(out / "Rustcordia-windows.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        top = "Rustcordia/"
-        z.write(out / EXE, top + "rustcordia.exe")
+    with zipfile.ZipFile(out / "Oxide-windows.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        top = "Oxide/"
+        z.write(out / EXE, top + "oxide.exe")
         z.write(out / DLL, top + "phoenix.dll")
         z.writestr(top + "README.txt", README.replace("\n", "\r\n"))
         z.write(ROOT / "LICENSE", top + "LICENSE.txt")
@@ -90,9 +90,9 @@ def main(dll, exe, plugins, listed, out):
             folder = "plugins/" if name in STARTER else "more-plugins/"
             z.write(out / f"{name}.wasm", top + folder + f"{name}.wasm")
 
-    # RustcordiaSetup.exe: the launcher with the download folder packed onto its end (launcher/src/setup.rs).
+    # OxideSetup.exe: the launcher with the download folder packed onto its end (launcher/src/setup.rs).
     packed = io.BytesIO()
-    with zipfile.ZipFile(out / "Rustcordia-windows.zip") as z, tarfile.open(fileobj=packed, mode="w") as tar:
+    with zipfile.ZipFile(out / "Oxide-windows.zip") as z, tarfile.open(fileobj=packed, mode="w") as tar:
         for info in z.infolist():
             if info.is_dir():
                 continue
@@ -101,9 +101,9 @@ def main(dll, exe, plugins, listed, out):
             entry.size = len(data)
             tar.addfile(entry, io.BytesIO(data))
     packed = brotli.compress(packed.getvalue(), quality=11, lgwin=24)
-    (out / "RustcordiaSetup.exe").write_bytes((out / EXE).read_bytes() + packed + struct.pack("<Q", len(packed)) + b"RCSETUP1")
+    (out / "OxideSetup.exe").write_bytes((out / EXE).read_bytes() + packed + struct.pack("<Q", len(packed)) + b"OXSETUP1")
 
-    print(f"Rustcordia {found[1].decode()} with {len(index)} plugins in {out}")
+    print(f"Oxide {found[1].decode()} with {len(index)} plugins in {out}")
 
 
 if __name__ == "__main__":

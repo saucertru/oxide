@@ -1,4 +1,4 @@
-# Rustcordia's own core, written without Sunbird's code. It replaces Sunbird's
+# Oxide's own core, written without Sunbird's code. It replaces Sunbird's
 # pieces one at a time.
 [workspace]
 resolver = "3"

@@ -6730,7 +6730,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                (
                   "Install Plugin from URL".to_owned(),
                   Some(
-                     "Paste an https:// URL pointing to a Rustcordia .js or .wasm plugin.".to_owned(),
+                     "Paste an https:// URL pointing to an Oxide .js or .wasm plugin.".to_owned(),
                   ),
                )
             },

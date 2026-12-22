@@ -122,12 +122,12 @@ fn desktop() {
    }
    #[cfg(target_os = "linux")]
    linux::name_timezone();
-   if env::var_os("RUSTCORDIA_GATE_ONLY").is_some() {
+   if env::var_os("OXIDE_GATE_ONLY").is_some() {
       let gate_only = || phoenix_runtime_desktop::start_plain();
       match panic::catch_unwind(AssertUnwindSafe(gate_only)) {
-         Ok(Ok(())) => log::info!("RUSTCORDIA_GATE_ONLY: Discord runs without plugins"),
-         Ok(Err(err)) => log::error!("Rustcordia could not start Discord plain: {err}"),
-         Err(_) => log::error!("Rustcordia panicked while starting Discord plain"),
+         Ok(Ok(())) => log::info!("OXIDE_GATE_ONLY: Discord runs without plugins"),
+         Ok(Err(err)) => log::error!("Oxide could not start Discord plain: {err}"),
+         Err(_) => log::error!("Oxide panicked while starting Discord plain"),
       }
       return;
    }
@@ -225,7 +225,7 @@ fn home() -> PathBuf {
          },
          PathBuf::from,
       );
-      data.join("rustcordia")
+      data.join("oxide")
    }
    #[cfg(target_os = "macos")]
    {
@@ -240,7 +240,7 @@ fn home() -> PathBuf {
          },
          PathBuf::from,
       );
-      data.join("rustcordia")
+      data.join("oxide")
    }
    #[cfg(all(
       unix,
@@ -274,7 +274,7 @@ fn home() -> PathBuf {
                .map_or_else(env::temp_dir, PathBuf::from)
                .join("DiscordPhoenix")
          })
-         .join("rustcordia")
+         .join("oxide")
    }
 }
 
@@ -445,7 +445,7 @@ mod windows {
                .strip_prefix(prefix)?
                .parse()
                .ok()?;
-            Some((n, entry.path().join("rustcordia")))
+            Some((n, entry.path().join("oxide")))
          })
          .filter(|(_, old)| old.is_dir())
          .collect();
@@ -460,7 +460,7 @@ mod windows {
             .iter()
             .try_for_each(|kept| copy_missing(&marked.join(kept), &home.join(kept)));
          match copied {
-            Ok(()) => log::info!("restored Rustcordia's files from {}", marked.display()),
+            Ok(()) => log::info!("restored Oxide's files from {}", marked.display()),
             Err(err) => {
                log::warn!("couldn't restore {}: {err}", marked.display());
                // Unmarked, so the next start tries again.
@@ -492,7 +492,7 @@ mod windows {
          let root = std::env::temp_dir().join(format!("sunbird-unmerged-{}", std::process::id()));
          let _ = fs::remove_dir_all(&root);
          let data = root.join("DiscordCanary-PhoenixData");
-         let home = data.join("rustcordia");
+         let home = data.join("oxide");
          fs::create_dir_all(home.join("plugins")).unwrap();
          fs::write(home.join("plugins/kept.wasm"), "live").unwrap();
          for (n, plugin) in [(1, "older.wasm"), (2, "newer.wasm")] {
@@ -519,10 +519,10 @@ mod windows {
          assert_eq!(read("plugins.json").as_deref(), Some("2"));
          assert_eq!(read("unclean-starts"), None);
          assert_eq!(read("plugins/removed.wasm"), None);
-         assert!(unmarkable.join("rustcordia").is_dir());
+         assert!(unmarkable.join("oxide").is_dir());
          for n in [1, 2] {
             let old = root.join(format!("DiscordCanary-PhoenixData.unmerged-{n}"));
-            assert!(!old.join("rustcordia").exists());
+            assert!(!old.join("oxide").exists());
             assert!(old.join("sunbird.restored").is_dir());
          }
          fs::remove_dir_all(&root).unwrap();

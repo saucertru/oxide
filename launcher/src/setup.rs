@@ -1,5 +1,5 @@
-//! RustcordiaSetup.exe is this same program with the download's files packed onto its end, so the
-//! installer is ours and looks like the rest of Rustcordia.
+//! OxideSetup.exe is this same program with the download's files packed onto its end, so the
+//! installer is ours and looks like the rest of Oxide.
 //!
 //! The end of the file holds a brotli-compressed tar of the download folder, then its length as 8
 //! little-endian bytes, then `TAIL`. `scripts/release.py` writes it.
@@ -12,7 +12,7 @@ use std::{
 
 use crate::{Result, home::Home, launch, win};
 
-const TAIL: &[u8; 8] = b"RCSETUP1";
+const TAIL: &[u8; 8] = b"OXSETUP1";
 
 /// Where the packed files start in `exe`, and how long they are.
 pub fn packed(exe: &Path) -> Option<(u64, u64)> {
@@ -34,7 +34,7 @@ pub fn packed(exe: &Path) -> Option<(u64, u64)> {
 /// Unpacks into a new folder and installs from it. `progress` goes from 0 to 1.
 pub fn install(home: &Home, exe: &Path, progress: &dyn Fn(f32)) -> Result<()> {
     let (start, len) = packed(exe).ok_or("This installer is damaged. Download it again.")?;
-    let work = std::env::temp_dir().join(format!("rustcordia-setup-{}", std::process::id()));
+    let work = std::env::temp_dir().join(format!("oxide-setup-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work)?;
     let done = (|| -> Result<()> {
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn finds_only_a_real_tail() {
-        let dir = std::env::temp_dir().join(format!("rustcordia-setup-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("oxide-setup-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let exe = dir.join("setup.exe");
         let mut bytes = b"MZ program".to_vec();

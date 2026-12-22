@@ -1,5 +1,5 @@
 [package]
-name              = "rc-scan"
+name              = "ox-scan"
 version           = "0.1.0"
 description       = "Reads Discord.exe: its functions, strings and the code that uses them"
 edition.workspace = true
@@ -7,8 +7,8 @@ license.workspace = true
 publish.workspace = true
 
 [lib]
-name = "rc_scan"
+name = "ox_scan"
 
 [[bin]]
-name = "rcscan"
-path = "src/bin/rcscan.rs"
+name = "oxscan"
+path = "src/bin/oxscan.rs"

@@ -729,7 +729,7 @@ pub fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
    started
 }
 
-/// On macOS, the webview stacking hCaptcha needs. Rustcordia leaves Discord's
+/// On macOS, the webview stacking hCaptcha needs. Oxide leaves Discord's
 /// own access and expiry checks alone, so Phoenix needs an account that has it.
 #[cfg_attr(
    not(target_os = "macos"),
@@ -1482,7 +1482,7 @@ impl Platform for Desktop {
       // it only listens once DevTools is opened, and only for holders of this
       // start's token. `SUNBIRD_DEVTOOLS` starts it at launch, for `dev.ps1`.
       remote::require_token(&state.plugins_dir().with_file_name("debug-shell-token"));
-      if std::env::var_os("RUSTCORDIA_DEVTOOLS").is_some() {
+      if std::env::var_os("OXIDE_DEVTOOLS").is_some() {
          start_shell();
       }
       phoenix_ui_desktop::start_tray(phoenix_ui_desktop::TrayConfig {
@@ -1498,18 +1498,18 @@ impl Platform for Desktop {
             safe_mode::Reason::Unclean => "Discord crashed or froze twice in a row.",
          };
          phoenix_ui_desktop::notify(
-            "Rustcordia safe mode",
+            "Oxide safe mode",
             Some(&format!(
                "{why} Plugins are off for this start. Restart Discord to load them again."
             )),
          );
       } else {
          let ready_body = format!(
-            "Open User Settings -> Rustcordia, or press {} for DevTools",
+            "Open User Settings -> Oxide, or press {} for DevTools",
             phoenix_ui_desktop::DEVTOOLS_SHORTCUT
          );
          if phoenix_runtime::first_time("ready-notice", &ready_body) {
-            phoenix_ui_desktop::notify("Rustcordia ready", Some(&ready_body));
+            phoenix_ui_desktop::notify("Oxide ready", Some(&ready_body));
          }
       }
       std::thread::spawn(discord_version::check);
@@ -1594,25 +1594,25 @@ impl Platform for Desktop {
                   && !loader_is_installed(version)
                {
                   parts.push(format!(
-                     "Rustcordia {version} did not apply: {}",
+                     "Oxide {version} did not apply: {}",
                      why.describe()
                   ));
                } else {
                   let hint = if loader_is_installed(version) {
                      "restart to apply"
                   } else if recovery::installs_loader() {
-                     "apply in Rustcordia Settings"
+                     "apply in Oxide Settings"
                   } else {
                      "restart to update"
                   };
-                  parts.push(format!("Rustcordia {version} ({hint})"));
+                  parts.push(format!("Oxide {version} ({hint})"));
                }
             }
             if !update.plugins.is_empty() {
                parts.push(format!("plugins: {}", update.plugins.join(", ")));
             }
             let body = if parts.is_empty() {
-               "Open Settings -> Rustcordia".to_owned()
+               "Open Settings -> Oxide".to_owned()
             } else {
                parts.join(" · ")
             };
@@ -1634,7 +1634,7 @@ impl Platform for Desktop {
             let notice = notices::Notice {
                duration: actions.is_empty().then_some(notices::DURATION),
                actions,
-               ..notices::Notice::plain("Rustcordia", "Rustcordia update available", Some(&body))
+               ..notices::Notice::plain("Oxide", "Oxide update available", Some(&body))
             };
             // The startup check usually beats the overlay hook, and waiting for
             // it here would hold up the launcher refresh that follows the check.
@@ -1652,7 +1652,7 @@ impl Platform for Desktop {
                   if let Some((notice, body)) = pending
                      && notices::show(notice).is_none()
                   {
-                     phoenix_ui_desktop::notify("Rustcordia update available", Some(&body));
+                     phoenix_ui_desktop::notify("Oxide update available", Some(&body));
                   }
                });
             }
@@ -1808,7 +1808,7 @@ impl Platform for Desktop {
          ("Patches", patches),
       ];
       if config::load().developer_mode {
-         info.push(("Rustcordia developer mode", "on".to_owned()));
+         info.push(("Oxide developer mode", "on".to_owned()));
       }
       info
    }
@@ -1834,7 +1834,7 @@ impl Platform for Desktop {
             }
          })
          .collect();
-      let title = title.unwrap_or("Rustcordia").to_owned();
+      let title = title.unwrap_or("Oxide").to_owned();
       let picked = modal::ask(title, body, items, Duration::from_secs(600));
       Ok(u32::try_from(picked).ok())
    }
@@ -2295,7 +2295,7 @@ fn dialog(body: &[u8], sheet: bool) -> remote::Reply {
          },
       );
    }
-   let title = request.title.unwrap_or_else(|| "Rustcordia".to_owned());
+   let title = request.title.unwrap_or_else(|| "Oxide".to_owned());
    let index = modal::ask(title, content, options, Duration::from_secs(120));
    remote::ok_json(&DialogAnswer { index })
 }
@@ -2338,12 +2338,12 @@ fn update_is_staged(update: &phoenix_runtime::update::Update) -> bool {
 }
 
 fn restart_after_update() {
-   let Some(slot) = phoenix_runtime::update::begin("Restarting Rustcordia...") else {
+   let Some(slot) = phoenix_runtime::update::begin("Restarting Oxide...") else {
       return;
    };
    std::thread::spawn(move || {
       if let Err(err) = recovery::restart() {
-         let msg = format!("Couldn't restart Rustcordia: {err}");
+         let msg = format!("Couldn't restart Oxide: {err}");
          slot.finish(Some(msg.clone()));
          phoenix_ui_desktop::toast(&msg);
       }
@@ -2357,7 +2357,7 @@ fn install_update(
 ) -> Result<String, String> {
    use phoenix_runtime::update;
 
-   let ready = format!("Updated to Rustcordia {version}. Restart Rustcordia to apply.");
+   let ready = format!("Updated to Oxide {version}. Restart Oxide to apply.");
    if update_is_staged(update) {
       return Ok(ready);
    }
@@ -2366,7 +2366,7 @@ fn install_update(
       // restart installs together with it.
       #[cfg(any(windows, target_os = "linux"))]
       discord_update::stage_for_loader(&|step| slot.step(step))?;
-      slot.step(format!("Downloading Rustcordia {version}..."));
+      slot.step(format!("Downloading Oxide {version}..."));
       recovery::install_loader(version, update)?;
       *INSTALLED_UPDATE
          .lock()
@@ -2398,8 +2398,8 @@ fn install_update(
       ready
    } else {
       format!(
-         "Updated loader to Rustcordia {version}, but failed to stage {} plugin(s) ({}). Restart \
-          Rustcordia to apply.",
+         "Updated loader to Oxide {version}, but failed to stage {} plugin(s) ({}). Restart \
+          Oxide to apply.",
          failed_plugins.len(),
          failed_plugins.join("; ")
       )

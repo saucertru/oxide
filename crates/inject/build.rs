@@ -28,8 +28,8 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 fn main() {
    winres::embed(
       winres::Kind::App,
-      "rustcordia.exe",
-      "Rustcordia launcher for Discord Phoenix",
+      "oxide.exe",
+      "Oxide launcher for Discord Phoenix",
       Some(MANIFEST),
    );
 }

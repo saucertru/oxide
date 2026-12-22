@@ -1,4 +1,4 @@
-# Builds Rustcordia for Windows. Pushing a tag like v0.1.0 also publishes a release, which every
+# Builds Oxide for Windows. Pushing a tag like v0.1.0 also publishes a release, which every
 # installed copy then updates to.
 name: Release
 on:
@@ -16,9 +16,9 @@ jobs:
       - run: rustup update stable && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Our own core: the scanner's tests, then the loader the launcher carries.
-      - run: cargo test --release --manifest-path core/Cargo.toml -p rc-scan
-      - run: cargo build --release --manifest-path core/Cargo.toml -p rc-loader
-      - run: cp core/target/release/rustcordia.dll launcher/assets/rustcordia.dll
+      - run: cargo test --release --manifest-path core/Cargo.toml -p ox-scan
+      - run: cargo build --release --manifest-path core/Cargo.toml -p ox-loader
+      - run: cp core/target/release/oxide.dll launcher/assets/oxide.dll
         shell: bash
       - run: cargo test --release --locked --manifest-path launcher/Cargo.toml
         env:
@@ -29,7 +29,7 @@ jobs:
       - run: cargo build --release --locked --manifest-path launcher/Cargo.toml
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-      - run: mkdir built && cp target/release/phoenix.dll launcher/target/release/rustcordia.exe built
+      - run: mkdir built && cp target/release/phoenix.dll launcher/target/release/oxide.exe built
         shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -49,12 +49,12 @@ jobs:
         working-directory: plugins
       - run: |
           cargo run --release --locked -p plugin-pack -- $(dirname plugins/*/Cargo.toml) --out built/plugins > built/plugins.jsonl
-          python3 scripts/release.py built/phoenix.dll built/rustcordia.exe built/plugins built/plugins.jsonl dist
+          python3 scripts/release.py built/phoenix.dll built/oxide.exe built/plugins built/plugins.jsonl dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rustcordia
+          name: oxide
           path: dist
       - if: startsWith(github.ref, 'refs/tags/v')
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Rustcordia $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Oxide $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

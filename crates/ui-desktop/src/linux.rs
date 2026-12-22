@@ -101,7 +101,7 @@ fn notify_caps() -> NotifyCaps {
          .iter()
          .all(|flag| help.contains(flag))
       {
-         log::info!("notifications: notify-send has no buttons or ids, Rustcordia's pages show them");
+         log::info!("notifications: notify-send has no buttons or ids, Oxide's pages show them");
          return NotifyCaps::default();
       }
       let call = |method: &str| {
@@ -137,7 +137,7 @@ fn notify_caps() -> NotifyCaps {
 /// `notify-send` with `flags`, in place of `tag`'s notification if it shows.
 fn notify_send(tag: &str, flags: Vec<String>, title: &str, body: &str) -> Command {
    let mut send = Command::new("notify-send");
-   send.args(["--app-name=Rustcordia", "--print-id"]).args(flags);
+   send.args(["--app-name=Oxide", "--print-id"]).args(flags);
    if let Some(id) = replace(tag) {
       send.arg(format!("--replace-id={id}"));
    }
@@ -235,7 +235,7 @@ except (ValueError, ImportError):
     gi.require_version("AppIndicator3", "0.1")
     from gi.repository import AppIndicator3 as AI
 tray = AI.Indicator.new("sunbird", sys.argv[1], AI.IndicatorCategory.APPLICATION_STATUS)
-tray.set_title("Rustcordia")
+tray.set_title("Oxide")
 menu = Gtk.Menu()
 for at, label in enumerate(sys.argv[2:]):
     item = Gtk.MenuItem(label=label) if label else Gtk.SeparatorMenuItem()
@@ -336,7 +336,7 @@ impl DesktopHost for Host {
       .or_else(|| dialog("kdialog", &["--title", title, "--sorry", body]));
       if shown.is_none() {
          let _ = dialog("notify-send", &[
-            "--app-name=Rustcordia",
+            "--app-name=Oxide",
             "--urgency=critical",
             "--",
             title,
@@ -378,12 +378,12 @@ impl DesktopHost for Host {
          };
       }
       let launcher = Self::launcher()
-         .ok_or_else(|| platform("the Rustcordia launcher is not installed".to_owned()))?;
+         .ok_or_else(|| platform("the Oxide launcher is not installed".to_owned()))?;
       // `sunbird-linux.sh` refuses homes with spaces or quotes, so the path
       // needs no escaping inside the quotes.
       let text = format!(
-         "[Desktop Entry]\nType=Application\nName=Rustcordia\nComment=Discord with \
-          Rustcordia\nExec=\"{}\"\nIcon=discord\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+         "[Desktop Entry]\nType=Application\nName=Oxide\nComment=Discord with \
+          Oxide\nExec=\"{}\"\nIcon=discord\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
          launcher.display()
       );
       if let Some(dir) = entry.parent() {
@@ -446,7 +446,7 @@ impl DesktopHost for Host {
 
    fn notify(title: &str, body: &str) {
       let mut send = Command::new("notify-send");
-      send.args(["--app-name=Rustcordia", "--", title, body]);
+      send.args(["--app-name=Oxide", "--", title, body]);
       if let Err(err) = spawn_reaped(&mut send) {
          log::debug!("notify: {err}");
       }
@@ -468,7 +468,7 @@ impl DesktopHost for Host {
       static STARTED: Once = Once::new();
       STARTED.call_once(|| {
          if let Err(err) = start_indicator() {
-            log::info!("tray: {err}, press Ctrl+Shift+X in Discord for Rustcordia DevTools");
+            log::info!("tray: {err}, press Ctrl+Shift+X in Discord for Oxide DevTools");
          }
       });
    }
@@ -478,13 +478,13 @@ impl DesktopHost for Host {
 /// `$XDG_DATA_HOME/sunbird`. Its file name is what the tray host looks up:
 /// Plasma draws Discord's app icon for anything named `com.discord.libdiscord`,
 /// whatever the file holds.
-const TRAY_ICON: &[u8] = include_bytes!("tools.sunbird.Rustcordia.png");
+const TRAY_ICON: &[u8] = include_bytes!("tools.sunbird.Oxide.png");
 
 /// Sunbird's own icon, else Discord's from its `AppImage` or package, else
 /// Discord's icon name.
 fn icon() -> String {
-   if let Some(dir) = data_home().map(|data| data.join("rustcordia")) {
-      let png = dir.join("tools.sunbird.Rustcordia.png");
+   if let Some(dir) = data_home().map(|data| data.join("oxide")) {
+      let png = dir.join("tools.sunbird.Oxide.png");
       let current = std::fs::read(&png).is_ok_and(|bytes| bytes == TRAY_ICON);
       let written = if current {
          Ok(())
@@ -554,7 +554,7 @@ fn start_indicator() -> Result<(), Error> {
          if child.wait().is_ok_and(|status| !status.success()) {
             log::info!(
                "tray: needs python3 with GTK 3 and AppIndicator bindings; press Ctrl+Shift+X in \
-                Discord for Rustcordia DevTools"
+                Discord for Oxide DevTools"
             );
          }
       })

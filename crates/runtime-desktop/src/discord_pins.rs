@@ -42,7 +42,7 @@ pub const SUNBIRD: &str = env!("CARGO_PKG_VERSION");
 /// does for the launchers. A `{channel}` in it is replaced by the channel's
 /// name, so a test can serve each channel its own pins; without one, every
 /// channel reads the same file.
-const LOCAL_BUILDS: &str = "RUSTCORDIA_DISCORD_BUILDS";
+const LOCAL_BUILDS: &str = "OXIDE_DISCORD_BUILDS";
 
 #[derive(serde::Deserialize)]
 struct Builds {
@@ -145,18 +145,18 @@ impl Pins {
       };
       match installed {
          Some(installed) if self.is_tested(installed) => {
-            format!("Discord {installed} is installed, a build Rustcordia {SUNBIRD} is tested with.")
+            format!("Discord {installed} is installed, a build Oxide {SUNBIRD} is tested with.")
          },
          Some(installed) => {
             let kept = phoenix_runtime::update::kept_loader().map_or_else(String::new, |kept| {
-               format!(" Rustcordia runs its {} loader on it.", kept.release)
+               format!(" Oxide runs its {} loader on it.", kept.release)
             });
             format!(
-               "Discord {installed} is installed. Rustcordia {SUNBIRD} is tested with {list}, so \
+               "Discord {installed} is installed. Oxide {SUNBIRD} is tested with {list}, so \
                 some features may be off.{kept}"
             )
          },
-         None => format!("Rustcordia {SUNBIRD} is tested with Discord {list}."),
+         None => format!("Oxide {SUNBIRD} is tested with Discord {list}."),
       }
    }
 }
@@ -305,7 +305,7 @@ mod tests {
       let pins = pins(Some("0.1.0.2498"));
       assert_eq!(
          pins.summary(Some("0.1.0.2498")),
-         format!("Discord 0.1.0.2498 is installed, a build Rustcordia {SUNBIRD} is tested with.")
+         format!("Discord 0.1.0.2498 is installed, a build Oxide {SUNBIRD} is tested with.")
       );
       assert!(
          pins
@@ -314,7 +314,7 @@ mod tests {
       );
       assert_eq!(
          pins.summary(None),
-         format!("Rustcordia {SUNBIRD} is tested with Discord 2.0.100825 and 0.1.0.2498.")
+         format!("Oxide {SUNBIRD} is tested with Discord 2.0.100825 and 0.1.0.2498.")
       );
       assert_eq!(Pins::default().summary(None), "");
    }

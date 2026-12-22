@@ -1,4 +1,4 @@
-//! Updates from Rustcordia's GitHub releases, and Discord's own packages.
+//! Updates from Oxide's GitHub releases, and Discord's own packages.
 
 use std::{
     collections::HashMap,
@@ -19,7 +19,7 @@ use crate::{
 };
 
 const RELEASES: &str = "https://github.com/saucertru/rustcordia/releases";
-const LAUNCHER_FILE: &str = "rustcordia-windows-x86_64.exe";
+const LAUNCHER_FILE: &str = "oxide-windows-x86_64.exe";
 const MOD_FILE: &str = "phoenix-windows-x86_64.dll";
 const PLATFORM: &str = "windows-x86_64";
 /// The Discord builds this version was made for, for when GitHub has no answer.
@@ -74,14 +74,14 @@ fn agent(whole: Duration) -> ureq::Agent {
         .timeout_connect(Some(Duration::from_secs(6)))
         .timeout_recv_response(Some(Duration::from_secs(15)))
         .timeout_global(Some(whole))
-        .user_agent("Rustcordia")
+        .user_agent("Oxide")
         .build()
         .into()
 }
 
 fn folder(prerelease: bool) -> String {
     // For testing against a server on this PC.
-    if let Ok(site) = std::env::var("RUSTCORDIA_SITE")
+    if let Ok(site) = std::env::var("OXIDE_SITE")
         && site.starts_with("http://127.0.0.1:")
     {
         return site;
@@ -99,7 +99,7 @@ pub fn update(home: &Home, prerelease: bool, progress: Progress<'_>) -> Result<U
     let release: Release = match text(&format!("{folder}/version.json")) {
         Ok(text) => serde_json::from_str(&text)?,
         Err(err) if err.to_string().contains("404") => {
-            return Err("No Rustcordia release is published yet.".into());
+            return Err("No Oxide release is published yet.".into());
         }
         Err(err) => return Err(format!("Couldn't check for updates: {err}").into()),
     };
@@ -335,10 +335,10 @@ mod tests {
     const PACKAGE: &[u8] = include_bytes!("../assets/test-package.br");
 
     fn home(name: &str) -> Home {
-        let local = std::env::temp_dir().join(format!("rustcordia-{name}-{}", std::process::id()));
+        let local = std::env::temp_dir().join(format!("oxide-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&local);
         fs::create_dir_all(&local).unwrap();
-        Home { dir: local.join("Rustcordia"), local }
+        Home { dir: local.join("Oxide"), local }
     }
 
     #[test]

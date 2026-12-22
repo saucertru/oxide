@@ -274,7 +274,7 @@ mod tests {
    fn installs_where_the_launcher_finds_discord() {
       let local = std::env::temp_dir().join(format!("sunbird-install-{}", std::process::id()));
       let app = local.join(r"DiscordPhoenix\app");
-      let work = local.join(r"DiscordPhoenix\app.rustcordia-install");
+      let work = local.join(r"DiscordPhoenix\app.oxide-install");
       let staged = work.join("app");
       fs::create_dir_all(&staged).unwrap();
       fs::write(staged.join("DiscordDevelopment.exe"), "new").unwrap();

@@ -125,7 +125,8 @@
 !launcher/Cargo.lock
 !launcher/build.rs
 !launcher/src/
-!launcher/src/*.rs
+!launcher/src/**/
+!launcher/src/**/*.rs
 !launcher/assets/
 !launcher/assets/*
 

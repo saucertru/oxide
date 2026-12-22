@@ -1,5 +1,5 @@
 //! Runs Sunbird-format plugins: a WebAssembly component, with a JSON manifest in a
-//! `sunbird:manifest` section, that imports what it may use from Rustcordia.
+//! `sunbird:manifest` section, that imports what it may use from Oxide.
 
 mod core;
 mod missing;
@@ -28,7 +28,7 @@ pub struct Manifest {
     pub author: String,
 }
 
-/// What a plugin can see of Rustcordia. One per plugin.
+/// What a plugin can see of Oxide. One per plugin.
 pub struct State {
     pub name: String,
     pub storage: BTreeMap<String, String>,
@@ -111,7 +111,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Fills in every import Rustcordia doesn't provide yet with an honest "not here".
+/// Fills in every import Oxide doesn't provide yet with an honest "not here".
 fn stand_in(linker: &mut Linker<State>, engine: &Engine, component: &Component, missed: &Arc<Mutex<BTreeSet<String>>>) -> Result<()> {
     // One interface can name another's object type, and both must be the same type.
     let mut objects: Vec<(ResourceType, u32)> = Vec::new();
@@ -129,7 +129,7 @@ fn stand_in(linker: &mut Linker<State>, engine: &Engine, component: &Component, 
                     id
                 }
             };
-            // An object type Rustcordia already defines stays its own.
+            // An object type Oxide already defines stays its own.
             if place.resource(name, ResourceType::host_dynamic(id), |_, _| Ok(())).is_ok() {
                 ours.push(id);
             }
@@ -154,7 +154,7 @@ fn stand_in(linker: &mut Linker<State>, engine: &Engine, component: &Component, 
                     ResourceDynamic::new_own(next, id).try_into_resource_any(&mut *store).ok().map(Val::Resource)
                 };
                 for (slot, result) in out.iter_mut().zip(ty.results()) {
-                    *slot = missing::answer(&result, &mut mint).ok_or_else(|| wasmtime::format_err!("{wanted} isn't in Rustcordia yet"))?;
+                    *slot = missing::answer(&result, &mut mint).ok_or_else(|| wasmtime::format_err!("{wanted} isn't in Oxide yet"))?;
                 }
                 Ok(())
             };

@@ -56,8 +56,16 @@ pub fn go(home: &Home, discord: &Discord, start: &Start) -> Result<()> {
         return Ok(());
     }
     if home.mod_version().is_none() {
-        return Err("The mod isn't installed. Download Rustcordia again and run it from its folder.".into());
+        return Err("The mod isn't installed. Download Oxide again and run it from its folder.".into());
     }
+    // Closing Discord can let go of its files a moment late.
+    let mut moved = home::adopt_plugins(&discord);
+    for _ in 0..15 {
+        if moved.is_ok() { break; }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        moved = home::adopt_plugins(&discord);
+    }
+    moved.map_err(|err| format!("Couldn't bring over your plugins from Rustcordia: {err}\n\nQuit Discord fully, then try again."))?;
     home.seed_plugins(&discord)?;
     win::start(&discord.exe, Some(&home.entry()), &start.args, &home.exe())?;
     Ok(())
@@ -81,17 +89,18 @@ pub fn choose(home: &Home, settings: &Settings, asked: Option<&PathBuf>) -> Opti
 
 /// Without the window, for links, sign-in and restarts from inside Discord.
 pub fn quietly(home: &Home, discord: &Discord, start: &Start) -> Result<()> {
+    let _ = home::adopt_plugins(discord);
     let state = open_state(home, discord, start.plugins);
-    if state == Open::Restart && !win::ask("Discord is already open without Rustcordia.\n\nRestart it with Rustcordia? This ends any call you're in.") {
+    if state == Open::Restart && !win::ask("Discord is already open without Oxide.\n\nRestart it with Oxide? This ends any call you're in.") {
         win::start(&discord.exe, None, &start.args, &home.exe())?;
         return Ok(());
     }
     if state != Open::Ready && start.plugins && home::conf(discord, "auto_update").as_deref() != Some("false") {
         // Never in the way of opening Discord.
         let prerelease = home::conf(discord, "channel").as_deref() == Some("prerelease");
-        if matches!(net::update(home, prerelease, &|_| {}), Ok(Update::Launcher)) && std::env::var_os("RUSTCORDIA_UPDATED").is_none() {
+        if matches!(net::update(home, prerelease, &|_| {}), Ok(Update::Launcher)) && std::env::var_os("OXIDE_UPDATED").is_none() {
             let args = std::env::args_os().skip(1);
-            std::process::Command::new(home.exe()).args(args).env("RUSTCORDIA_UPDATED", "1").spawn()?;
+            std::process::Command::new(home.exe()).args(args).env("OXIDE_UPDATED", "1").spawn()?;
             return Ok(());
         }
     }
@@ -109,7 +118,7 @@ pub fn uninstall(home: &Home, discord: Option<&Discord>) -> Result<()> {
     win::remove_shortcuts();
     // A running program can't be deleted but can be moved, so it waits for
     // Windows to clear the temporary folder instead of holding ours open.
-    let aside = std::env::temp_dir().join(format!("rustcordia-removed-{}.exe", std::process::id()));
+    let aside = std::env::temp_dir().join(format!("oxide-removed-{}.exe", std::process::id()));
     let _ = std::fs::rename(home.exe(), aside);
     for entry in std::fs::read_dir(&home.dir)?.flatten() {
         let path = entry.path();

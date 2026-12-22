@@ -591,6 +591,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "oxide-host"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "futures-timer",
+ "serde_json",
+ "wasmparser 0.244.0",
+ "wasmtime",
+]
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -675,17 +686,6 @@ name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
-
-[[package]]
-name = "rustcordia-host"
-version = "0.1.0"
-dependencies = [
- "futures",
- "futures-timer",
- "serde_json",
- "wasmparser 0.244.0",
- "wasmtime",
-]
 
 [[package]]
 name = "rustix"

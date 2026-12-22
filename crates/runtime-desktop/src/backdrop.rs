@@ -132,7 +132,7 @@ pub fn check() {
       _ => Vec::new(),
    };
    let shown = notices::show(notices::Notice {
-      source: "Rustcordia".to_owned(),
+      source: "Oxide".to_owned(),
       title: "Theme shader isn't drawing".to_owned(),
       body: Some(reason.body()),
       accent: None,

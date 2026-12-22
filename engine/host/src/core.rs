@@ -20,7 +20,7 @@ pub struct Settings {
 
 /// What `sunbird-version` reports. Plugins compare it with the oldest version they need, as text
 /// that starts with a date.
-pub const VERSION: &str = "2026.12.21.0000-rustcordia";
+pub const VERSION: &str = "2026.12.21.0000-oxide";
 
 fn wrong(what: &str) -> wasmtime::Error {
     wasmtime::format_err!("a plugin passed {what} the wrong way")

@@ -1,6 +1,6 @@
 [package]
-name = "rustcordia-host"
-description = "Runs Rustcordia's plugins"
+name = "oxide-host"
+description = "Runs Oxide's plugins"
 edition.workspace = true
 version.workspace = true
 publish = false

@@ -18,7 +18,7 @@ use crate::{
    },
 };
 
-/// Rustcordia has no registry of its own yet, and leaves Sunbird's servers to
+/// Oxide has no registry of its own yet, and leaves Sunbird's servers to
 /// Sunbird. Plugins come from the release, a repository the user adds, or a file.
 const ORIGINS: [&str; 0] = [];
 

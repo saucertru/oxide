@@ -90,11 +90,11 @@ pub fn check() {
    if dismissed(&supported) {
       return;
    }
-   let body = format!("Running {installed}, Rustcordia is tested with {supported}. {advice}");
+   let body = format!("Running {installed}, Oxide is tested with {supported}. {advice}");
    let actions = actions(prerelease, installable.as_ref(), supported);
    // Stays until closed, and comes back each start until it is dismissed.
    let notice = Notice {
-      source: "Rustcordia".to_owned(),
+      source: "Oxide".to_owned(),
       title: title.to_owned(),
       body: Some(body.clone()),
       accent: Some(WARNING),
@@ -120,14 +120,14 @@ fn wording(
    match order {
       Some(Ordering::Greater) if prerelease => {
          (
-            "Discord is newer than Rustcordia Stable supports",
+            "Discord is newer than Oxide Stable supports",
             if installable {
                format!(
-                  "Rustcordia Prerelease is tested with this build. Switch to it, or install \
+                  "Oxide Prerelease is tested with this build. Switch to it, or install \
                    Discord {supported} to stay on Stable."
                )
             } else {
-               "Rustcordia Prerelease is tested with this build. Switch to it to keep every \
+               "Oxide Prerelease is tested with this build. Switch to it to keep every \
                 feature on."
                   .to_owned()
             },
@@ -135,7 +135,7 @@ fn wording(
       },
       Some(Ordering::Less) => {
          (
-            "Discord is older than Rustcordia supports",
+            "Discord is older than Oxide supports",
             if installable {
                format!("Install Discord {supported} to update it.")
             } else {
@@ -145,7 +145,7 @@ fn wording(
       },
       Some(Ordering::Greater) => {
          (
-            "Discord is newer than Rustcordia supports",
+            "Discord is newer than Oxide supports",
             if installable {
                format!(
                   "Some features may not work on this build. Install Discord {supported} to go \
@@ -158,7 +158,7 @@ fn wording(
       },
       Some(Ordering::Equal) | None => {
          (
-            "Discord is not a build Rustcordia supports",
+            "Discord is not a build Oxide supports",
             "Some features may not work.".to_owned(),
          )
       },
@@ -268,7 +268,7 @@ pub fn installed() -> Option<String> {
    appimage_version()
       .or_else(crate::discord_update::managed_version)
       .or_else(|| {
-         std::env::var("RUSTCORDIA_DISCORD_VERSION")
+         std::env::var("OXIDE_DISCORD_VERSION")
             .ok()
             .filter(|version| !version.is_empty())
       })

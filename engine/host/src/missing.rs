@@ -1,4 +1,4 @@
-//! What a plugin gets back from a function Rustcordia doesn't have yet.
+//! What a plugin gets back from a function Oxide doesn't have yet.
 //!
 //! Sunbird's interface already lets a function be missing from a Discord build, and plugins are
 //! written to carry on without it. So a missing function answers the way a missing feature would:
@@ -12,7 +12,7 @@ pub type Mint<'a> = &'a mut dyn FnMut(&ResourceType) -> Option<Val>;
 
 /// Error names that mean "this isn't here", best first.
 const ABSENT: [&str; 6] = ["not-found-in-this-build", "unsupported", "not-supported", "not-on-this-platform", "not-found", "failed"];
-const TEXT: &str = "Rustcordia doesn't have this yet";
+const TEXT: &str = "Oxide doesn't have this yet";
 
 /// The answer for a missing function returning `ty`, or `None` if there is no safe one.
 pub fn answer(ty: &Type, mint: Mint<'_>) -> Option<Val> {

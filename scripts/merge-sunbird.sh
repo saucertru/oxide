@@ -1,5 +1,5 @@
 #!/bin/sh
-# Brings in Sunbird's newest changes, then checks that the result is still Rustcordia.
+# Brings in Sunbird's newest changes, then checks that the result is still Oxide.
 set -e
 cd "$(dirname "$0")/.."
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/sunbird-tools/sunbird

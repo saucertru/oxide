@@ -1,13 +1,13 @@
 [package]
-name              = "rc-loader"
+name              = "ox-loader"
 version           = "0.1.0"
-description       = "rustcordia.dll: the first Rustcordia code Discord runs"
+description       = "oxide.dll: the first Oxide code Discord runs"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [lib]
-name       = "rustcordia"
+name       = "oxide"
 crate-type = ["cdylib"]
 
 [target.'cfg(windows)'.dependencies]

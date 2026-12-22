@@ -1,6 +1,6 @@
 [package]
-name = "rustcordia"
-description = "Rustcordia"
+name = "oxide"
+description = "Oxide"
 version = "0.1.0"
 edition = "2024"
 authors = ["saucertru"]

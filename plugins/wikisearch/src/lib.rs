@@ -35,7 +35,7 @@ async fn json(url: String) -> Option<Value> {
    let request = Request {
       method: Method::Get,
       url,
-      headers: vec![("User-Agent".to_owned(), "Rustcordia-Wikisearch/1.0".to_owned())],
+      headers: vec![("User-Agent".to_owned(), "Oxide-Wikisearch/1.0".to_owned())],
       body: None,
    };
    let response = fetch(request).await.ok().filter(|response| response.status == 200)?;

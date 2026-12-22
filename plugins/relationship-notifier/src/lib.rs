@@ -1,4 +1,4 @@
-//! Relationship Notifier, Rustcordia's take on Vencord's plugin of the same name: a notification
+//! Relationship Notifier, Oxide's take on Vencord's plugin of the same name: a notification
 //! when a friend removes you, or you're removed from a server or group chat. What you do yourself
 //! isn't announced.
 

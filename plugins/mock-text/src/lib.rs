@@ -1,4 +1,4 @@
-//! Rustcordia's first plugin, small enough to copy as a starting point: one
+//! Oxide's first plugin, small enough to copy as a starting point: one
 //! setting, one chat bar button, and one hook on the messages you send.
 
 use std::cell::{

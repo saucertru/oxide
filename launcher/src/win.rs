@@ -105,7 +105,7 @@ mod real {
 
     fn message(text: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
         // SAFETY: plain strings, and no owner window.
-        unsafe { MessageBoxW(None::<HWND>, &HSTRING::from(text), w!("Rustcordia"), style) }
+        unsafe { MessageBoxW(None::<HWND>, &HSTRING::from(text), w!("Oxide"), style) }
     }
 
     pub fn alert(text: &str) {
@@ -205,13 +205,13 @@ mod real {
         let mut command = Command::new(exe);
         command.args(args).current_dir(exe.parent().unwrap_or(exe));
         // What a Discord that started us may have handed down.
-        command.env_remove("RUSTCORDIA_RESTART_EXE").env_remove("RUSTCORDIA_RESTART_ARGS");
+        command.env_remove("OXIDE_RESTART_EXE").env_remove("OXIDE_RESTART_ARGS");
         let Some(dll) = dll else {
             return Ok(command.spawn()?.id());
         };
         command
-            .env("RUSTCORDIA_RESTART_EXE", launcher)
-            .env("RUSTCORDIA_RESTART_ARGS", "--")
+            .env("OXIDE_RESTART_EXE", launcher)
+            .env("OXIDE_RESTART_ARGS", "--")
             .creation_flags(CREATE_SUSPENDED.0);
         let mut child = command.spawn()?;
         let pid = child.id();
@@ -300,19 +300,22 @@ mod real {
         }
     }
 
-    const MAIN: &str = "Rustcordia.lnk";
-    const WINDOW: &str = "Rustcordia Launcher.lnk";
+    const MAIN: &str = "Oxide.lnk";
+    const WINDOW: &str = "Oxide Launcher.lnk";
     /// What earlier versions made.
-    const OLD: &str = "Rustcordia (no plugins).lnk";
+    const OLD: [&str; 3] = ["Rustcordia.lnk", "Rustcordia Launcher.lnk", "Rustcordia (no plugins).lnk"];
 
     pub fn add_shortcuts(launcher: &Path) -> Result<()> {
         let programs = known(&FOLDERID_Programs)?;
         let desktop = known(&FOLDERID_Desktop)?;
-        let _ = fs::remove_file(programs.join(OLD));
+        for name in OLD {
+            let _ = fs::remove_file(programs.join(name));
+            let _ = fs::remove_file(desktop.join(name));
+        }
         for (path, args, about) in [
-            (desktop.join(MAIN), w!(""), w!("Discord with Rustcordia")),
-            (programs.join(MAIN), w!(""), w!("Discord with Rustcordia")),
-            (programs.join(WINDOW), w!("--window"), w!("Rustcordia's options")),
+            (desktop.join(MAIN), w!(""), w!("Discord with Oxide")),
+            (programs.join(MAIN), w!(""), w!("Discord with Oxide")),
+            (programs.join(WINDOW), w!("--window"), w!("Oxide's options")),
         ] {
             let link = link()?;
             // SAFETY: plain strings on a live COM object.
@@ -330,7 +333,7 @@ mod real {
     pub fn remove_shortcuts() {
         for folder in [&FOLDERID_Programs, &FOLDERID_Desktop] {
             if let Ok(folder) = known(folder) {
-                for name in [MAIN, WINDOW, OLD] {
+                for name in [MAIN, WINDOW].into_iter().chain(OLD) {
                     let _ = fs::remove_file(folder.join(name));
                 }
             }
@@ -340,7 +343,13 @@ mod real {
     /// Gives back what opened Discord before and opens `launcher` now: Discord's
     /// own shortcuts and, with `discord`, its links and start at sign-in too.
     pub fn release_discord(launcher: &Path, discord: Option<&Path>) {
-        let Some(discord) = discord else { return };
+        if let Some(discord) = discord {
+            point_shortcuts(launcher, discord);
+        }
+    }
+
+    /// Has every shortcut to `from`, except our own to Oxide, open `to`.
+    fn point_shortcuts(from: &Path, to: &Path) {
         let folders = [
             known(&FOLDERID_Programs),
             known(&FOLDERID_Desktop),
@@ -348,8 +357,8 @@ mod real {
         ];
         for entry in folders.into_iter().flatten().filter_map(|dir| fs::read_dir(dir).ok()).flatten().flatten() {
             let name = entry.file_name();
-            if !name.to_string_lossy().starts_with("Rustcordia") && Path::new(&name).extension().is_some_and(|ext| ext == "lnk") {
-                let _ = retarget(&entry.path(), launcher, discord);
+            if !name.to_string_lossy().starts_with("Oxide") && Path::new(&name).extension().is_some_and(|ext| ext == "lnk") {
+                let _ = retarget(&entry.path(), from, to);
             }
         }
     }
@@ -371,13 +380,37 @@ mod real {
         Ok(())
     }
 
-    const INSTALLED: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Rustcordia";
+    const INSTALLED: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Oxide";
 
-    /// Lists Rustcordia among Windows' installed apps.
+    /// What was set up for `rustcordia.exe`, Oxide's name before, opens `launcher` from now on:
+    /// pinned shortcuts, start at sign-in and Discord's links.
+    fn adopt(launcher: &Path) {
+        let user = RegKey::predef(HKEY_CURRENT_USER);
+        let _ = user.delete_subkey_all(INSTALLED.replace("Oxide", crate::home::FORMER));
+        let Some(local) = launcher.parent().and_then(Path::parent) else { return };
+        let old = local.join(crate::home::FORMER).join("rustcordia.exe");
+        point_shortcuts(&old, launcher);
+        let (old, new) = (old.to_string_lossy().to_lowercase(), launcher.to_string_lossy());
+        for path in [r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Classes\discord\shell\open\command"] {
+            let Ok(key) = user.open_subkey_with_flags(path, KEY_READ | KEY_WRITE) else { continue };
+            let names: Vec<String> = key.enum_values().flatten().map(|(name, _)| name).collect();
+            for name in names {
+                let Ok(command) = key.get_value::<String, _>(&name) else { continue };
+                // Lower case can change a letter's length outside ASCII; such a path stays as it is.
+                let lower = command.to_lowercase();
+                if lower.len() == command.len() && let Some(at) = lower.find(&old) && command.is_char_boundary(at) && command.is_char_boundary(at + old.len()) {
+                    let _ = key.set_value(&name, &format!("{}{new}{}", &command[..at], &command[at + old.len()..]));
+                }
+            }
+        }
+    }
+
+    /// Lists Oxide among Windows' installed apps.
     pub fn register(launcher: &Path) -> Result<()> {
+        adopt(launcher);
         let (entry, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(INSTALLED)?;
         let exe = launcher.display().to_string();
-        entry.set_value("DisplayName", &"Rustcordia")?;
+        entry.set_value("DisplayName", &"Oxide")?;
         entry.set_value("DisplayIcon", &exe)?;
         entry.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;
         entry.set_value("Publisher", &"saucertru")?;

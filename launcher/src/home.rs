@@ -1,4 +1,4 @@
-//! Rustcordia's own folder, `%LOCALAPPDATA%\Rustcordia`, and what it remembers.
+//! Oxide's own folder, `%LOCALAPPDATA%\Oxide`, and what it remembers.
 
 use std::{
     fs, io,
@@ -9,11 +9,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Result, discord::Discord};
 
-pub const EXE: &str = "rustcordia.exe";
+pub const EXE: &str = "oxide.exe";
 pub const DLL: &str = "phoenix.dll";
-/// Rustcordia's own loader, which Discord runs first and which loads [`DLL`].
-pub const CORE: &str = "rustcordia.dll";
-const CORE_BYTES: &[u8] = include_bytes!("../assets/rustcordia.dll");
+/// Oxide's own loader, which Discord runs first and which loads [`DLL`].
+pub const CORE: &str = "oxide.dll";
+/// What Oxide's folder was called before, and in lower case its folder in Discord's data.
+pub const FORMER: &str = "Rustcordia";
+const CORE_BYTES: &[u8] = include_bytes!("../assets/oxide.dll");
 
 #[derive(Clone)]
 pub struct Home {
@@ -36,7 +38,28 @@ impl Home {
             .filter(|dir| !dir.is_empty())
             .ok_or("Windows didn't say where your AppData folder is.")?;
         let local = PathBuf::from(local);
-        Ok(Self { dir: local.join("Rustcordia"), local })
+        Ok(Self { dir: local.join("Oxide"), local })
+    }
+
+    /// Takes over the folder of an install from when Oxide was called Rustcordia. True when there
+    /// was one.
+    pub fn adopt(&self) -> bool {
+        let old = self.local.join(FORMER);
+        if !old.is_dir() {
+            return false;
+        }
+        if self.dir.exists() {
+            // Settled in already; what's left there is only the old program.
+            let _ = fs::remove_dir_all(&old);
+        } else if fs::rename(&old, &self.dir).is_ok() {
+            for name in ["rustcordia.exe", "rustcordia.exe.old", "rustcordia.dll"] {
+                let _ = fs::remove_file(self.dir.join(name));
+            }
+        } else if fs::create_dir_all(&self.dir).is_ok() {
+            // A Discord still open with the old mod holds the folder. A later start clears it.
+            let _ = fs::copy(old.join("settings.json"), self.dir.join("settings.json"));
+        }
+        true
     }
 
     pub fn exe(&self) -> PathBuf {
@@ -70,15 +93,16 @@ impl Home {
     /// Installs what lies beside a launcher that was started from its download
     /// folder. True when this was such a start.
     pub fn install_from(&self, me: &Path) -> Result<bool> {
+        self.adopt();
         if same(me, &self.exe()) {
-            let _ = fs::remove_file(self.dir.join("rustcordia.exe.old"));
+            let _ = fs::remove_file(self.dir.join("oxide.exe.old"));
             return Ok(false);
         }
         fs::create_dir_all(&self.dir)?;
         put(&self.exe(), &fs::read(me)?)?;
         let from = me.parent().unwrap_or(me);
         if let Ok(dll) = fs::read(from.join(DLL)) {
-            let version = version_in(&dll).ok_or("The phoenix.dll beside this app isn't Rustcordia's.")?;
+            let version = version_in(&dll).ok_or("The phoenix.dll beside this app isn't Oxide's.")?;
             self.put_mod(&dll, &version)?;
         }
         if let Ok(entries) = fs::read_dir(from.join("plugins")) {
@@ -154,7 +178,14 @@ impl Home {
 
 /// Where the mod keeps its files for `discord`.
 pub fn plugin_home(discord: &Discord) -> PathBuf {
-    discord.data.join("rustcordia")
+    discord.data.join("oxide")
+}
+
+/// Moves `discord`'s plugins and their settings over from when Oxide was called Rustcordia. Fails
+/// while a Discord with the old mod is still open and holds them.
+pub fn adopt_plugins(discord: &Discord) -> io::Result<()> {
+    let (old, new) = (discord.data.join(FORMER.to_lowercase()), plugin_home(discord));
+    if old.is_dir() && !new.exists() { fs::rename(old, new) } else { Ok(()) }
 }
 
 /// A line of `launcher.conf`, which the mod's settings inside Discord write.
@@ -223,7 +254,7 @@ mod tests {
     const MOD: &[u8] = b"MZ..phoenix-version:\0..phoenix-version:2026.12.21.0100-abc1234;..";
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rustcordia-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("oxide-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -239,7 +270,7 @@ mod tests {
     #[test]
     fn installs_a_download_and_gives_plugins_once() {
         let dir = scratch("install");
-        let home = Home { local: dir.clone(), dir: dir.join("Rustcordia") };
+        let home = Home { local: dir.clone(), dir: dir.join("Oxide") };
         let zip = dir.join("zip");
         fs::create_dir_all(zip.join("plugins")).unwrap();
         fs::write(zip.join(EXE), b"MZ launcher").unwrap();
@@ -258,7 +289,7 @@ mod tests {
             version: None,
             data: dir.join("data"),
         };
-        let plugin = dir.join("data/rustcordia/plugins/mock-text.wasm");
+        let plugin = dir.join("data/oxide/plugins/mock-text.wasm");
         home.seed_plugins(&discord).unwrap();
         assert_eq!(fs::read(&plugin).unwrap(), b"plugin");
         fs::remove_file(&plugin).unwrap();
@@ -267,6 +298,33 @@ mod tests {
 
         fs::write(plugin_home(&discord).join("launcher.conf"), "auto_update=false\nchannel=stable\n").unwrap();
         assert_eq!(conf(&discord, "auto_update").as_deref(), Some("false"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn carries_over_a_rustcordia_install() {
+        let dir = scratch("adopt");
+        let home = Home { local: dir.clone(), dir: dir.join("Oxide") };
+        let old = dir.join(FORMER);
+        fs::create_dir_all(old.join("more-plugins")).unwrap();
+        for (file, text) in [("settings.json", "{\"skip_window\":true}"), ("rustcordia.exe", "MZ"), ("more-plugins/a.wasm", "a")] {
+            fs::write(old.join(file), text).unwrap();
+        }
+        assert!(home.adopt());
+        assert!(home.settings().skip_window);
+        assert!(home.more_plugins().join("a.wasm").is_file());
+        assert!(!old.exists() && !home.dir.join("rustcordia.exe").exists());
+        assert!(!home.adopt());
+
+        let discord = Discord { name: String::new(), root: dir.clone(), app: dir.clone(), exe: dir.clone(), version: None, data: dir.join("data") };
+        fs::create_dir_all(dir.join("data/rustcordia/plugins")).unwrap();
+        fs::write(dir.join("data/rustcordia/plugins/mine.wasm"), "mine").unwrap();
+        adopt_plugins(&discord).unwrap();
+        assert_eq!(fs::read(plugin_home(&discord).join("plugins/mine.wasm")).unwrap(), b"mine");
+        // Never over what is already there.
+        fs::create_dir_all(dir.join("data/rustcordia")).unwrap();
+        adopt_plugins(&discord).unwrap();
+        assert!(plugin_home(&discord).join("plugins/mine.wasm").is_file());
         let _ = fs::remove_dir_all(&dir);
     }
 
