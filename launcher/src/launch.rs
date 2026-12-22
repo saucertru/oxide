@@ -21,19 +21,18 @@ pub enum Open {
     No,
     /// With the mod, as asked.
     Ready,
-    /// Open the other way round, so it has to restart.
+    /// Open the other way round, or with an older Oxide, so it has to restart.
     Restart,
 }
 
 pub fn open_state(home: &Home, discord: &Discord, plugins: bool) -> Open {
     let pids = win::running(&discord.app);
     if pids.is_empty() {
-        Open::No
-    } else if pids.iter().any(|&pid| win::has_module(pid, &home.dll())) == plugins {
-        Open::Ready
-    } else {
-        Open::Restart
+        return Open::No;
     }
+    let modded = pids.iter().any(|&pid| win::has_module(pid, &home.dll()));
+    let current = !modded || home.is_current(|dll| pids.iter().any(|&pid| win::has_module(pid, dll)));
+    if modded == plugins && current { Open::Ready } else { Open::Restart }
 }
 
 /// Starts `discord`, closing one that is open the wrong way first. The caller
@@ -91,7 +90,7 @@ pub fn choose(home: &Home, settings: &Settings, asked: Option<&PathBuf>) -> Opti
 pub fn quietly(home: &Home, discord: &Discord, start: &Start) -> Result<()> {
     let _ = home::adopt_plugins(discord);
     let state = open_state(home, discord, start.plugins);
-    if state == Open::Restart && !win::ask("Discord is already open without Oxide.\n\nRestart it with Oxide? This ends any call you're in.") {
+    if state == Open::Restart && !win::ask("Discord is already open, without Oxide or with an older version of it.\n\nRestart it with Oxide? This ends any call you're in.") {
         win::start(&discord.exe, None, &start.args, &home.exe())?;
         return Ok(());
     }

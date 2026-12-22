@@ -104,6 +104,7 @@ impl Home {
         if let Ok(dll) = fs::read(from.join(DLL)) {
             let version = version_in(&dll).ok_or("The phoenix.dll beside this app isn't Oxide's.")?;
             self.put_mod(&dll, &version)?;
+            self.entry();
         }
         if let Ok(entries) = fs::read_dir(from.join("plugins")) {
             let seeds = self.dir.join("starter-plugins");
@@ -138,6 +139,18 @@ impl Home {
             let _ = put(&core, CORE_BYTES);
         }
         if core.is_file() { core } else { self.dll() }
+    }
+
+    /// Whether an open Discord with the mod in it has the files that are here now. `loaded` says
+    /// whether it has a DLL of that name.
+    pub fn is_current(&self, loaded: impl Fn(&Path) -> bool) -> bool {
+        let core = self.dir.join(CORE);
+        // A replaced DLL steps aside as `.old`, and stays for as long as a Discord uses it.
+        let replaced = [DLL, CORE].iter().any(|name| {
+            let old = self.dir.join(format!("{name}.old"));
+            old.exists() && fs::remove_file(old).is_err()
+        });
+        !replaced && (!core.is_file() || loaded(&core))
     }
 
     pub fn put_mod(&self, dll: &[u8], version: &str) -> Result<()> {
@@ -337,6 +350,30 @@ mod tests {
         assert_eq!(home.settings(), settings);
         fs::write(dir.join("settings.json"), b"{oops").unwrap();
         assert_eq!(home.settings(), Settings::default());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn notices_a_discord_left_open_with_an_older_mod() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = scratch("current");
+        let home = Home { dir: dir.clone(), local: dir.clone() };
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(home.dll(), MOD).unwrap();
+        // From before there was an oxide.dll, as long as none is here.
+        assert!(home.is_current(|_| false));
+        home.entry();
+        assert!(!home.is_current(|_| false));
+        assert!(home.is_current(|_| true));
+        // Held open the way Windows holds a loaded DLL: it may be renamed, not deleted.
+        let old = dir.join("phoenix.dll.old");
+        fs::write(&old, b"old").unwrap();
+        let held = fs::OpenOptions::new().read(true).share_mode(1).open(&old).unwrap();
+        assert!(!home.is_current(|_| true));
+        drop(held);
+        assert!(home.is_current(|_| true));
+        assert!(!old.exists());
         let _ = fs::remove_dir_all(&dir);
     }
 }
