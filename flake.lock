@@ -52,11 +52,11 @@
     "plugins": {
       "flake": false,
       "locked": {
-        "lastModified": 1797521007,
-        "narHash": "sha256-2KdHM5Sek/3uq/dlTT2bfq4qzPt39wW/Btf6nkSOhYQ=",
+        "lastModified": 1797796718,
+        "narHash": "sha256-L6ZDB0xSM++Zm7NhYKQKUHSQjITFHDbltdGk42hw87s=",
         "owner": "sunbird-tools",
         "repo": "plugins",
-        "rev": "3890d8fa115871db76c64ae3e50990cd02035370",
+        "rev": "00139bb7e7e7a77fc154ae5f9ed869526b1c3983",
         "type": "github"
       },
       "original": {
